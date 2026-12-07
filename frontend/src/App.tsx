@@ -9,6 +9,7 @@ import { ProjectBar, SAVE_EVENT } from './features/projects/ProjectBar'
 import { TopologyCanvas } from './features/topology/TopologyCanvas'
 import { useEditorStore } from './stores/editorStore'
 import { lastProjectId, rememberProject, useProjectStore } from './stores/projectStore'
+import { startAnalysis } from './stores/analysisStore'
 import { toast } from './stores/toastStore'
 
 const HEALTH_INTERVAL_MS = 10_000
@@ -43,9 +44,11 @@ function useStartup() {
     })()
 
     const timer = setInterval(() => void useProjectStore.getState().checkHealth(), HEALTH_INTERVAL_MS)
+    const stopAnalysis = startAnalysis()
     return () => {
       cancelled = true
       clearInterval(timer)
+      stopAnalysis()
     }
   }, [])
 }

@@ -7,6 +7,7 @@ import {
   type Device,
   type DeviceTemplate,
   type DeviceType,
+  type Interface,
   type Link,
   type LinkEndpoint,
   type Project,
@@ -52,10 +53,11 @@ export interface EditorState {
   currentTopology: () => Topology
 
   addDevice: (type: DeviceType, position: XYPosition) => Device | null
-  updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'site' | 'status'>>) => void
+  updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'site' | 'status' | 'gateway' | 'vlans'>>) => void
+  updateInterface: (deviceId: string, interfaceId: string, patch: Partial<Omit<Interface, 'id'>>) => void
   deleteDevices: (ids: string[]) => void
   connect: (sourceId: string, targetId: string) => ConnectResult
-  updateLink: (id: string, patch: { status?: Link['status']; a?: LinkEndpoint; b?: LinkEndpoint }) => void
+  updateLink: (id: string, patch: { status?: Link['status']; cost?: number; a?: LinkEndpoint; b?: LinkEndpoint }) => void
   deleteLinks: (ids: string[]) => void
   deleteSelection: () => void
 
@@ -187,6 +189,20 @@ export const useEditorStore = create<EditorState>((set, get) => {
       const { topology } = get()
       commit({
         topology: { ...topology, devices: topology.devices.map((d) => (d.id === id ? { ...d, ...patch } : d)) },
+      })
+    },
+
+    updateInterface: (deviceId, interfaceId, patch) => {
+      const { topology } = get()
+      commit({
+        topology: {
+          ...topology,
+          devices: topology.devices.map((d) =>
+            d.id !== deviceId
+              ? d
+              : { ...d, interfaces: d.interfaces.map((i) => (i.id === interfaceId ? { ...i, ...patch } : i)) },
+          ),
+        },
       })
     },
 

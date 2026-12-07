@@ -1,4 +1,4 @@
-import type { DeviceTemplate, ErrorDetail, Health, Project, ProjectSummary, Topology } from '../types/topology'
+import type { Analysis, DeviceTemplate, ErrorDetail, Health, Project, ProjectSummary, Topology } from '../types/topology'
 
 const BASE = '/api/v1'
 
@@ -65,4 +65,5 @@ export const api = {
   deleteProject: (id: number) => request<void>('DELETE', `/projects/${id}`),
   getTopology: (id: number) => request<Topology>('GET', `/projects/${id}/topology`),
   saveTopology: (id: number, topology: Topology) => request<Topology>('PUT', `/projects/${id}/topology`, topology),
+  analyze: (topology: Topology) => request<Analysis>('POST', '/topology/analyze', topology),
 }

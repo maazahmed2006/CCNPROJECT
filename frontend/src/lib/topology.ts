@@ -17,13 +17,18 @@ export function nextDeviceName(devices: Device[], prefix: string): string {
 
 export function createDevice(template: DeviceTemplate, existing: Device[], site: string | null): Device {
   const id = `${template.type}-${shortId()}`
+  const isSwitch = template.type === 'switch'
   return {
     id,
     name: nextDeviceName(existing, template.name_prefix),
     type: template.type,
     site,
     status: 'online',
-    interfaces: template.interface_names.map<Interface>((name, i) => ({ id: `${id}-if${i}`, name })),
+    // Switch ports start as access ports in VLAN 1, like a factory-default switch.
+    interfaces: template.interface_names.map<Interface>((name, i) =>
+      isSwitch ? { id: `${id}-if${i}`, name, mode: 'access', access_vlan: 1 } : { id: `${id}-if${i}`, name },
+    ),
+    ...(isSwitch ? { vlans: [{ id: 1, name: 'default' }] } : {}),
   }
 }
 

@@ -5,8 +5,22 @@ export type DeviceType = 'router' | 'switch' | 'pc' | 'server'
 export type DeviceStatus = 'online' | 'offline'
 export type LinkStatus = 'up' | 'down'
 
+export type PortMode = 'access' | 'trunk'
+
 export interface Interface {
   id: string
+  name: string
+  /** CIDR, e.g. "10.20.20.1/24". Routers, PCs and servers only. */
+  ip?: string | null
+  /** Switch ports only. */
+  mode?: PortMode | null
+  access_vlan?: number | null
+  /** Trunk ports; empty means all VLANs defined on the switch. */
+  allowed_vlans?: number[]
+}
+
+export interface Vlan {
+  id: number
   name: string
 }
 
@@ -17,6 +31,8 @@ export interface Device {
   site: string | null
   status: DeviceStatus
   interfaces: Interface[]
+  gateway?: string | null
+  vlans?: Vlan[]
 }
 
 export interface LinkEndpoint {
@@ -29,6 +45,7 @@ export interface Link {
   a: LinkEndpoint
   b: LinkEndpoint
   status: LinkStatus
+  cost?: number
 }
 
 export interface Position {
@@ -83,7 +100,43 @@ export interface ErrorDetail {
   location?: (string | number)[] | null
 }
 
-export const TOPOLOGY_VERSION = 1
+export interface ConfigIssue {
+  severity: 'error' | 'warning'
+  code: string
+  message: string
+  device_id?: string | null
+  interface_id?: string | null
+  link_id?: string | null
+}
+
+export interface SubnetInfo {
+  address: string
+  network: string
+  netmask: string
+  prefix: number
+  broadcast: string
+  first_host: string
+  last_host: string
+  usable_hosts: number
+}
+
+export interface Analysis {
+  error_count: number
+  warning_count: number
+  issues: ConfigIssue[]
+  subnets: Record<string, SubnetInfo>
+}
+
+export const TOPOLOGY_VERSION = 2
+
+/** Department VLANs from the PakNet addressing plan. */
+export const DEPARTMENT_VLANS: Vlan[] = [
+  { id: 10, name: 'Police' },
+  { id: 20, name: 'Rescue' },
+  { id: 30, name: 'Medical' },
+  { id: 40, name: 'Administration' },
+  { id: 50, name: 'Servers' },
+]
 
 export const SITES = ['Islamabad', 'Muzaffarabad', 'Abbottabad', 'Gilgit'] as const
 
