@@ -12,7 +12,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import projects, system
+from app.api import analysis, projects, system
 from app.config import Settings, load_settings
 from app.database import Database
 from app.errors import register_error_handlers
@@ -50,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = APIRouter(prefix=API_PREFIX)
     api.include_router(system.router)
     api.include_router(projects.router)
+    api.include_router(analysis.router)
     app.include_router(api)
     return app
 

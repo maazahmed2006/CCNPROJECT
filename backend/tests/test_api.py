@@ -36,7 +36,7 @@ def test_create_project_starts_with_empty_topology(client: TestClient) -> None:
     project = create(client, description="  first lab  ")
     assert project["name"] == "Lab"
     assert project["description"] == "first lab"
-    assert project["topology"] == {"version": 1, "devices": [], "links": [], "layout": {}}
+    assert project["topology"] == {"version": 2, "devices": [], "links": [], "layout": {}}
     created = datetime.fromisoformat(project["created_at"])
     assert created.utcoffset() is not None, "timestamps must carry a timezone"
 
@@ -99,9 +99,10 @@ def test_topology_save_and_reload_round_trip(client: TestClient) -> None:
     assert response.status_code == 200, response.text
 
     reloaded = client.get(f"{API}/projects/{project_id}/topology").json()
-    assert reloaded["devices"] == [
-        {**d, "site": d.get("site"), "status": "online"} for d in topology["devices"]
+    assert [(d["id"], d["name"], d["site"], d["status"]) for d in reloaded["devices"]] == [
+        (d["id"], d["name"], d.get("site"), "online") for d in topology["devices"]
     ]
+    assert [i["id"] for i in reloaded["devices"][1]["interfaces"]] == ["sw1-fa1", "sw1-fa2", "sw1-gi1"]
     assert [link["status"] for link in reloaded["links"]] == ["up", "up", "down"]
     assert reloaded["layout"]["pc2"] == {"x": 100, "y": 300}
 

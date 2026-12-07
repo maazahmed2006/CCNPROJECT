@@ -20,7 +20,9 @@ EntityId = Annotated[
 ]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
-TOPOLOGY_SCHEMA_VERSION = 1
+# Version 2 adds addressing, VLAN and link-cost fields. Version 1 documents
+# are still valid because every new field has a default.
+TOPOLOGY_SCHEMA_VERSION = 2
 
 
 class DeviceType(StrEnum):
@@ -44,9 +46,32 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+VlanId = Annotated[int, Field(ge=1, le=4094)]
+# Addresses are kept as text so half-finished configurations can be saved;
+# the analyzer reports invalid values instead of rejecting the document.
+AddressText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=43)]
+
+
+class PortMode(StrEnum):
+    ACCESS = "access"
+    TRUNK = "trunk"
+
+
 class Interface(_Model):
     id: EntityId
     name: Name
+    # Layer 3 address in CIDR form, e.g. "10.20.20.1/24" (routers, PCs, servers).
+    ip: AddressText | None = None
+    # Switch ports only.
+    mode: PortMode | None = None
+    access_vlan: VlanId | None = None
+    # Trunk ports: empty list means "all VLANs defined on the switch".
+    allowed_vlans: list[VlanId] = Field(default_factory=list, max_length=4094)
+
+
+class Vlan(_Model):
+    id: VlanId
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] = ""
 
 
 class Device(_Model):
@@ -56,6 +81,10 @@ class Device(_Model):
     site: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)] | None = None
     status: DeviceStatus = DeviceStatus.ONLINE
     interfaces: list[Interface] = Field(default_factory=list, max_length=64)
+    # PCs and servers.
+    gateway: AddressText | None = None
+    # Switches.
+    vlans: list[Vlan] = Field(default_factory=list, max_length=4094)
 
 
 class LinkEndpoint(_Model):
@@ -68,6 +97,8 @@ class Link(_Model):
     a: LinkEndpoint
     b: LinkEndpoint
     status: LinkStatus = LinkStatus.UP
+    # Routing cost used by the link-state model (Phase 5).
+    cost: Annotated[int, Field(ge=1, le=65535)] = 10
 
 
 class Position(_Model):
@@ -76,7 +107,7 @@ class Position(_Model):
 
 
 class Topology(_Model):
-    version: int = TOPOLOGY_SCHEMA_VERSION
+    version: Annotated[int, Field(ge=1, le=TOPOLOGY_SCHEMA_VERSION)] = TOPOLOGY_SCHEMA_VERSION
     devices: list[Device] = Field(default_factory=list, max_length=500)
     links: list[Link] = Field(default_factory=list, max_length=2000)
     layout: dict[EntityId, Position] = Field(default_factory=dict)
