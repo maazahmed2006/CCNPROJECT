@@ -1,9 +1,11 @@
-import { ArrowLeftRight, Cable, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { interfaceUsage, localIssues, peerOf, topologyStats } from '../../lib/topology'
+import { interfaceUsage, localIssues, topologyStats } from '../../lib/topology'
+import { issuesForDevice, issuesForLink, useAnalysisStore } from '../../stores/analysisStore'
 import { useEditorStore } from '../../stores/editorStore'
 import { SITES, type Device, type Link, type LinkEndpoint } from '../../types/topology'
 import { DEVICE_META } from '../topology/deviceMeta'
+import { CommitInput, GatewayField, InterfaceRow, IssueList, VlanEditor } from './ConfigEditors'
 
 export function Inspector() {
   const selection = useEditorStore((s) => s.selection)
@@ -32,7 +34,7 @@ function DeviceInspector({ device }: { device: Device }) {
   const links = useEditorStore((s) => s.topology.links)
   const updateDevice = useEditorStore((s) => s.updateDevice)
   const deleteDevices = useEditorStore((s) => s.deleteDevices)
-  const select = useEditorStore((s) => s.select)
+  const analysis = useAnalysisStore((s) => s.analysis)
   const [name, setName] = useState(device.name)
 
   useEffect(() => setName(device.name), [device.name])
@@ -119,6 +121,8 @@ function DeviceInspector({ device }: { device: Device }) {
           />
         </div>
 
+        {(device.type === 'pc' || device.type === 'server') && <GatewayField device={device} />}
+
         <div>
           <span className="field-label">Device ID</span>
           <code className="block truncate rounded-md bg-slate-900 px-2 py-1.5 font-mono text-[11px] text-slate-400">
@@ -126,6 +130,10 @@ function DeviceInspector({ device }: { device: Device }) {
           </code>
         </div>
       </div>
+
+      <IssueList issues={issuesForDevice(analysis, device.id)} />
+
+      {device.type === 'switch' && <VlanEditor device={device} />}
 
       <section>
         <h3 className="panel-title">
@@ -135,39 +143,12 @@ function DeviceInspector({ device }: { device: Device }) {
           </span>
         </h3>
         <ul className="divide-y divide-slate-800 overflow-hidden rounded-lg border border-slate-800">
-          {device.interfaces.map((iface) => {
-            const link = usage.get(iface.id)
-            const peer = link ? peerOf(link, device.id) : null
-            const peerDevice = peer ? devices.find((d) => d.id === peer.device_id) : undefined
-            const peerIface = peerDevice?.interfaces.find((i) => i.id === peer?.interface_id)
-            return (
-              <li key={iface.id}>
-                {link ? (
-                  <button
-                    type="button"
-                    onClick={() => select({ kind: 'link', id: link.id })}
-                    className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-slate-800/60"
-                  >
-                    <span className={`size-1.5 rounded-full ${link.status === 'up' ? 'bg-emerald-400' : 'bg-rose-500'}`} />
-                    <span className="w-14 font-mono text-slate-200">{iface.name}</span>
-                    <Cable className="size-3 text-slate-500" />
-                    <span className="truncate text-slate-400">
-                      {peerDevice?.name ?? '?'} <span className="font-mono">{peerIface?.name}</span>
-                    </span>
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2 px-2.5 py-1.5 text-xs">
-                    <span className="size-1.5 rounded-full bg-slate-600" />
-                    <span className="w-14 font-mono text-slate-400">{iface.name}</span>
-                    <span className="text-slate-600">free</span>
-                  </div>
-                )}
-              </li>
-            )
-          })}
+          {device.interfaces.map((iface) => (
+            <InterfaceRow key={iface.id} device={device} iface={iface} link={usage.get(iface.id)} />
+          ))}
         </ul>
         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-          IP addressing, VLANs and routing settings are added in later phases.
+          Click an interface to configure it. Routing settings arrive in a later phase.
         </p>
       </section>
 
@@ -184,6 +165,8 @@ function LinkInspector({ link }: { link: Link }) {
   const updateLink = useEditorStore((s) => s.updateLink)
   const deleteLinks = useEditorStore((s) => s.deleteLinks)
   const select = useEditorStore((s) => s.select)
+  const analysis = useAnalysisStore((s) => s.analysis)
+  const linkIssues = issuesForLink(analysis, link.id)
   const usage = interfaceUsage(links)
 
   const endpoint = (side: 'a' | 'b', end: LinkEndpoint) => {
@@ -250,11 +233,26 @@ function LinkInspector({ link }: { link: Link }) {
           value={link.status}
           onChange={(status) => updateLink(link.id, { status: status as Link['status'] })}
         />
+      </div>
+
+      <div>
+        <label htmlFor="link-cost" className="field-label">
+          Routing cost <span className="text-slate-600">(1–65535, lower is preferred)</span>
+        </label>
+        <CommitInput
+          id="link-cost"
+          value={String(link.cost ?? 10)}
+          onCommit={(text) => {
+            const cost = Number(text)
+            if (Number.isInteger(cost) && cost >= 1 && cost <= 65535) updateLink(link.id, { cost })
+          }}
+        />
         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-          In Phase 1 the state is stored and shown only. Route recalculation on link failure arrives with the routing
-          engine (Phase 5).
+          Link state and cost are stored now; route calculation that uses them arrives with the routing engine.
         </p>
       </div>
+
+      <IssueList issues={linkIssues} />
 
       <button type="button" className="btn-danger" onClick={() => deleteLinks([link.id])}>
         <Trash2 className="size-4" /> Delete link
@@ -267,8 +265,10 @@ function Overview() {
   const topology = useEditorStore((s) => s.topology)
   const project = useEditorStore((s) => s.project)
   const select = useEditorStore((s) => s.select)
+  const analysis = useAnalysisStore((s) => s.analysis)
   const stats = topologyStats(topology)
   const issues = localIssues(topology)
+  const configIssues = analysis?.issues ?? []
 
   const tiles: [string, number, string][] = [
     ['Routers', stats.devicesByType.router, 'text-sky-300'],
@@ -308,8 +308,20 @@ function Overview() {
       </dl>
 
       <section>
-        <h3 className="panel-title">Checks</h3>
-        {issues.length === 0 ? (
+        <h3 className="panel-title">
+          Checks
+          {analysis && (analysis.error_count > 0 || analysis.warning_count > 0) && (
+            <span className="ml-2 font-normal normal-case">
+              <span className="text-rose-400">{analysis.error_count} errors</span>
+              {' · '}
+              <span className="text-amber-300">{analysis.warning_count} warnings</span>
+            </span>
+          )}
+        </h3>
+        <div className="mb-1.5 max-h-80 overflow-y-auto">
+          <IssueList issues={configIssues} onSelect={select} />
+        </div>
+        {issues.length === 0 && configIssues.length === 0 ? (
           <p className="rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">No problems found.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">

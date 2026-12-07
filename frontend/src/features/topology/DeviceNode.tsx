@@ -1,6 +1,7 @@
 import { Handle, Position, useConnection, type NodeProps } from '@xyflow/react'
 import { memo } from 'react'
 import type { DeviceNode as DeviceNodeType } from '../../lib/flow'
+import { useAnalysisStore } from '../../stores/analysisStore'
 import { useEditorStore } from '../../stores/editorStore'
 import { DEFAULT_SITE_BADGE, DEVICE_META, SITE_BADGE, TYPE_LABEL } from './deviceMeta'
 
@@ -9,6 +10,10 @@ function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
   const usedPorts = useEditorStore(
     (s) => s.topology.links.filter((l) => l.a.device_id === id || l.b.device_id === id).length,
   )
+  const errorCount = useAnalysisStore(
+    (s) => s.analysis?.issues.filter((i) => i.device_id === id && i.severity === 'error').length ?? 0,
+  )
+  const primaryIp = device?.interfaces.find((i) => i.ip)?.ip
   const connecting = useConnection((c) => c.inProgress)
   const isSource = useConnection((c) => c.inProgress && c.fromNode.id === id)
   if (!device) return null
@@ -47,6 +52,17 @@ function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
           </div>
         </div>
       </div>
+      {errorCount > 0 && (
+        <span
+          className="absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white ring-2 ring-slate-950"
+          title={`${errorCount} configuration error(s)`}
+        >
+          {errorCount}
+        </span>
+      )}
+      {primaryIp && device.type !== 'router' && (
+        <p className="mt-1.5 truncate font-mono text-[10.5px] text-sky-300">{primaryIp}</p>
+      )}
       {device.site && (
         <span
           className={`mt-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${SITE_BADGE[device.site] ?? DEFAULT_SITE_BADGE}`}
