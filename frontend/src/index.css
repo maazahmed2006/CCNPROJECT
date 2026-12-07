@@ -1,0 +1,65 @@
+/* React Flow 13 ships its CSS in the "xyflow" layer. It must sit after Tailwind's
+   base (preflight) and before utilities so utility classes still win. */
+@layer theme, base, xyflow, components, utilities;
+
+@import 'tailwindcss';
+@import '@xyflow/react/style.css';
+
+@theme {
+  --color-slate-925: #0b1120;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-slate-950 antialiased;
+    color-scheme: dark;
+  }
+}
+
+@layer components {
+  .panel-title {
+    @apply mb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase;
+  }
+  .field-label {
+    @apply mb-1 block text-[11px] font-medium text-slate-400;
+  }
+  .field {
+    @apply w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20;
+  }
+  .field-error {
+    @apply border-rose-500 focus:border-rose-500 focus:ring-rose-500/20;
+  }
+  .btn {
+    @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-500/20;
+  }
+  .icon-btn {
+    @apply rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent;
+  }
+}
+
+/* Dark styling for React Flow controls. */
+.react-flow__controls {
+  @apply overflow-hidden rounded-lg border border-slate-700 shadow-lg;
+}
+.react-flow__controls-button {
+  @apply border-slate-700 bg-slate-900 fill-slate-300 text-slate-300 hover:bg-slate-800;
+}
+.react-flow__minimap {
+  @apply overflow-hidden rounded-lg border border-slate-700;
+}
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:focus .react-flow__edge-path {
+  stroke: #34d399;
+}
