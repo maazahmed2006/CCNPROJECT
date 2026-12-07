@@ -87,6 +87,10 @@ These rules come from the project owner and apply to every session.
 -   **As soon as a feature is finished and verified, stop and tell the
     owner it is ready to push.** Include the files changed, the tests
     and checks run with their results, and a suggested commit message.
+-   **Give ready-to-run PowerShell commands** for committing: one
+    `git add <specific paths>` plus `git commit -m "..."` pair per
+    logical feature, so the owner can paste them and push. Do this
+    regularly, after each finished feature, not only at the end.
 -   Wait for the owner before starting the next feature.
 
 ------------------------------------------------------------------------

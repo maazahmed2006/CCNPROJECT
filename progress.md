@@ -14,19 +14,24 @@
 **Project:** PakNet --- Pakistan Disaster Response & Emergency
 Communication Network Simulator\
 **Specification:** `project.md`\
-**Overall status:** Phase 1 in progress. Backend part done and tested;
-frontend not started.\
-**Current phase:** Phase 1 --- Runnable skeleton and topology editor\
+**Overall status:** Phase 1 complete and verified in a real browser.
+Phase 2 not started.\
+**Current phase:** Phase 1 done; next is Phase 2 --- Domain model and
+configuration\
 **Last updated:** 2026-12-07\
-**Last verified commit:** `36e7dec` (backend skeleton, 30 tests passing)\
-**Active branch:** `master`. No git remote is configured.
+**Last verified commit:** `5bd7e2a` plus uncommitted Session 3 fixes
+(see section 9)\
+**Active branch:** `master`, remote `origin` =
+`https://github.com/maazahmed2006/CCNPROJECT.git` (the user pushes).
 
 ## Current one-line summary
 
-The FastAPI backend, the topology domain models and the project/topology
-API exist and pass 30 pytest tests. The React frontend has not been
-created yet (no `frontend/` folder). The next task is to scaffold the
-frontend. The user pushes to GitHub personally; see section 2.
+Backend (FastAPI + SQLite, 30 pytest tests) and frontend (React 19 +
+React Flow 13 topology editor, 34 Vitest tests) both work. A browser
+test created a project, added and linked devices, renamed one, took a
+link down, saved, reloaded the page and got the same topology back.
+Next: Phase 2 (IP addressing, VLANs, config validation). The user
+commits and pushes personally; see section 2.
 
 ------------------------------------------------------------------------
 
@@ -62,8 +67,10 @@ If the agent cannot run a command, say so. Do not claim it passed.
     in the working tree for the user to review, commit and push.
 -   **As soon as a feature is finished and verified, stop and tell the
     user it is ready to push.** List the files changed, the tests run
-    and a suggested commit message. Wait for the user before starting
-    the next feature.
+    and ready-to-run commands (`git add <paths>` and
+    `git commit -m "..."`, one pair per feature). Do this regularly
+    during a session, not only at the end. Wait for the user before
+    starting the next feature.
 -   The full rule is also in `project.md` section 1, "Git and
     contribution rules".
 
@@ -78,24 +85,31 @@ Items are ticked only after they were built and verified. Notes say how.
 -   [x] Repository inspected (Session 1)
 -   [x] Existing code and dependencies identified (none existed before
     Session 2)
--   [ ] Frontend run command verified (frontend does not exist yet)
+-   [x] Frontend run command verified (`npm run dev`, Session 3)
 -   [x] Backend run command verified (uvicorn smoke test, Session 2)
 -   [ ] README setup instructions written
 -   [x] Git status and active branch recorded
 
 ## Frontend
 
--   [ ] React + TypeScript application
--   [ ] Main application layout
--   [ ] React Flow topology canvas
--   [ ] Device palette
--   [ ] Custom router node
--   [ ] Custom switch node
--   [ ] Custom PC/endpoint node
--   [ ] Custom server node
--   [ ] Link creation and selection
--   [ ] Device configuration panel
--   [ ] Project save/load integration
+-   [x] React + TypeScript application (Vite 8, React 19, TS 7)
+-   [x] Main application layout (top bar, palette, canvas, inspector,
+    status bar)
+-   [x] React Flow topology canvas (`@xyflow/react` 13)
+-   [x] Device palette (catalog from `GET /device-types`; drag or click)
+-   [x] Custom router node
+-   [x] Custom switch node
+-   [x] Custom PC/endpoint node
+-   [x] Custom server node (all four are one `DeviceNode` styled by
+    type)
+-   [x] Link creation and selection (drag from green dot onto any part
+    of another device; floating edges with port labels)
+-   [x] Device configuration panel (name, site, online/offline,
+    interface list; link ports and up/down). Phase 1 fields only.
+-   [x] Project save/load integration (verified in browser, Session 3)
+-   [x] Extras: undo/redo, JSON export/import, unsaved badge, Ctrl+S,
+    last project reopens on refresh, backend health poll, error toasts
+    that select the entity the backend complained about
 -   [ ] Packet animation driven by backend trace
 -   [ ] Packet inspector
 -   [ ] Dashboard
@@ -198,38 +212,43 @@ and asked for a feature-rich result, not a minimal one.
 
 ## Phase 1 --- Runnable skeleton and topology editor
 
-**Status:** In progress. Backend part done; frontend not started.
-
-### Next task --- do this first
-
-Scaffold the frontend in `frontend/`:
-
-1.  `npm create vite@latest frontend -- --template react-ts` from the
-    repo root. (This was started in Session 2 and cancelled by the
-    user before it ran; no `frontend/` folder exists.)
-2.  Add Tailwind CSS, `@xyflow/react`, Zustand, Vitest and React
-    Testing Library. Check current docs for `@xyflow/react` 13 and
-    the current Tailwind/Vite integration before writing code; these
-    versions are newer than common examples.
-3.  Configure the Vite dev proxy: `/api` → `http://127.0.0.1:8000`.
-4.  Build the layout and topology editor described in the plan below.
-5.  When the frontend part is finished and verified, stop and tell the
-    user it is ready to push (section 2).
+**Status:** Complete (Session 3). Acceptance criterion met: a user can
+create a small topology in the browser, persist it through the backend
+and reload it (verified with a headless Edge test, section 8).
 
 ### Phase 1 checklist
 
--   [ ] Frontend starts successfully
--   [x] Backend starts successfully (uvicorn on port 8000, Session 2)
--   [ ] Frontend can call backend health endpoint
--   [ ] Main application layout exists
--   [ ] React Flow canvas exists
--   [ ] User can add basic device nodes
--   [ ] User can connect nodes
--   [x] Topology can be saved through backend (API level, tested)
--   [x] Topology can be reloaded from backend (API level, tested)
--   [ ] Save/reload works from the browser
+-   [x] Frontend starts successfully
+-   [x] Backend starts successfully (uvicorn on port 8000)
+-   [x] Frontend can call backend health endpoint (through Vite proxy)
+-   [x] Main application layout exists
+-   [x] React Flow canvas exists
+-   [x] User can add basic device nodes
+-   [x] User can connect nodes
+-   [x] Topology can be saved through backend
+-   [x] Topology can be reloaded from backend
+-   [x] Save/reload works from the browser
 -   [x] Backend tests pass (30 passed)
--   [ ] Frontend tests pass
+-   [x] Frontend tests pass (34 passed)
+
+## Phase 2 --- Domain model and configuration
+
+**Status:** Not started. Wait for the user before starting.
+
+### Next task --- do this first
+
+Propose a small Phase 2 plan to the user before coding:
+
+1.  Add IPv4 fields to interfaces (address + prefix), endpoint default
+    gateway, and switch port mode (access VLAN / trunk allowed VLANs)
+    to `backend/simulator/core/topology.py`. Bump
+    `TOPOLOGY_SCHEMA_VERSION` to 2 and accept version 1 documents.
+2.  Add `simulator/addressing/` using Python `ipaddress`: validation,
+    network/broadcast, host range, same-subnet, gateway checks,
+    overlap detection. Tests first.
+3.  Extend `validate_topology` with addressing and VLAN issues (same
+    error shape) and show them in the inspector.
+4.  Add IP/VLAN editors to the device inspector.
 
 Do not begin Phase 2 until Phase 1 acceptance criteria in `project.md`
 are met or the user explicitly changes priorities.
@@ -244,7 +263,20 @@ Layout (repo root = `paknet/` from the spec):
 -   `backend/tests/` pytest with FastAPI `TestClient` and an in-memory
     SQLite database. **Done.**
 -   `frontend/` Vite + React + TypeScript, Tailwind, `@xyflow/react`,
-    Zustand, Vitest + React Testing Library. **Not started.**
+    Zustand, Vitest + React Testing Library. **Done (Session 3).**
+
+Frontend structure (`frontend/src/`): `types/topology.ts` (mirrors the
+backend models), `api/client.ts` (fetch wrapper, `ApiError`),
+`lib/topology.ts` (pure edit helpers), `lib/flow.ts` (Topology ↔ React
+Flow mapping, free-spot placement), `lib/geometry.ts` (floating
+edges), `stores/editorStore.ts` (topology, nodes/edges, selection,
+undo/redo), `stores/projectStore.ts` (backend calls), `stores/toastStore.ts`,
+`features/topology/` (canvas, `DeviceNode`, `LinkEdge`),
+`features/devices/` (palette, inspector), `features/projects/ProjectBar.tsx`,
+`components/` (dialog, toasts, status bar). React Flow nodes and edges
+carry only IDs; device and link configuration lives in the store's
+`topology`. Positions live on React Flow nodes while editing and are
+written into `layout` when saving.
 
 Implemented data models (`backend/simulator/core/topology.py`):
 
@@ -327,13 +359,18 @@ trip; `npm run build` as the type check.
                                                            saving an old
                                                            editor copy.
 
-  2    `requirements.txt` pins Fresh install not  Open     Run `pip install
-       match the installed     yet verified                -r
-       packages, but `pip                                  requirements.txt`
-       install -r                                          in a clean venv
-       requirements.txt` has                               and rerun tests.
-       not been run in a
-       clean venv.
+  2    `requirements.txt`      Fresh install      Resolved Session 3: clean
+       not verified in a clean                    (S3)     venv + `pip install
+       venv.                                               -r` → 30 passed.
+
+  3    Production JS bundle is None for a local   Open     Optional: split
+       506 kB minified; Vite   tool                        vendor chunk.
+       prints a size warning.
+
+  4    Vite dev server listens Use                Open     Open the app at
+       on `localhost` (IPv6    `localhost:5173`,           `http://localhost:5173`.
+       `::1`), not             not
+       `127.0.0.1`.            `127.0.0.1:5173`
   -------------------------------------------------------------------------
 
 Do not remove an issue from this table until it is resolved and
@@ -420,18 +457,26 @@ All backend commands run from the `backend/` folder in PowerShell.
 
 ## Frontend
 
--   Install command: Not yet available (frontend not created)
--   Development command: Not yet available
--   Build command: Not yet available
--   Test command: Not yet available
+Run from `frontend/`. Versions: Vite 8.4, React 19.3, TypeScript 7.0
+(native compiler: no `baseUrl`, `moduleResolution: "bundler"`),
+Tailwind 4.3 (`@tailwindcss/vite`), `@xyflow/react` 13.0, Zustand 5.1,
+Vitest 5.1, jsdom 31.
+
+-   Install command: `npm install` (verified)
+-   Development command: `npm run dev` → `http://localhost:5173`, proxies
+    `/api` to `http://127.0.0.1:8000` (verified). Override the target
+    with `PAKNET_BACKEND_URL`.
+-   Build command: `npm run build` (runs `tsc -b`, verified)
+-   Test command: `npm test` (= `vitest --run`, verified)
+-   Note: `npm create vite` hung on an interactive prompt in this
+    environment; the frontend config files were written by hand.
 
 ## Backend
 
 -   Python version: 3.13.5 (verified)
 -   Environment setup command: `python -m venv .venv` (verified)
 -   Install command: `.venv\Scripts\python -m pip install -r
-    requirements.txt` (pins match installed versions; the `-r` command
-    itself is not yet verified, see issue 2)
+    requirements.txt` (verified in a clean venv, Session 3)
 -   Development command:
     `.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000`
     (verified without `--reload`)
@@ -475,9 +520,38 @@ keys, passwords, tokens or other secrets into this file.
                                                                  listed and
                                                                  deleted
 
-  2026-12-07   Frontend  ---                            Not run  Frontend not
-                                                                 created
+  2026-12-07   Frontend  `npm test`                     Passed   34 passed (5
+                                                                 files)
+
+  2026-12-07   Frontend  `npm run build` (incl. `tsc    Passed   Bundle-size
+                         -b`)                                    warning only
+
+  2026-12-07   Backend   clean venv, `pip install -r    Passed   30 passed
+                         requirements.txt`, pytest
+
+  2026-12-07   E2E       headless Edge script via       Passed   See below; no
+                         `playwright-core` (kept                 console errors
+                         outside the repo in
+                         `%LOCALAPPDATA%\Temp\paknet-e2e`)
   -----------------------------------------------------------------------------
+
+E2E browser run (both servers live): create project → add router,
+switch and 2 PCs at site Muzaffarabad → drag 3 links → rename router to
+`MZD-R1` → set SW1--PC2 link down (DOWN label shown) → Save (unsaved
+badge cleared) → full page reload → same 4 nodes, 3 edges, names and
+DOWN label; backend API returned 4 devices `@Muzaffarabad`, links
+`up, up, down`, 4 layout entries → delete project from the UI. The
+first two runs found real bugs, fixed in Session 3 (section 9). The
+E2E script is not part of the repo yet.
+
+Frontend tests cover: Topology ↔ React Flow round trip, layout
+rounding, grid fallback, non-overlapping placement; name generation,
+device creation IDs, connect (free ports, no free ports, self-links),
+device removal cascades, local checks, stats; editor store (open,
+add, connect, delete cascade, update, undo/redo, redo cleared, select
+sync, markSaved); API client (JSON body, error shape, non-JSON errors,
+network failure, 204); Inspector (overview, duplicate-name rejection,
+rename, link toggle/delete, in-use ports disabled).
 
 Backend tests cover: health; device catalog; project create, list,
 rename, delete, 404s; blank name rejection; topology save/reload round
@@ -580,6 +654,53 @@ started. Session paused by the user.
     leave it as is.
 2.  Start the "Next task" in section 4: scaffold the frontend.
 
+## Session 3 --- Phase 1 frontend and browser verification
+
+**Date:** 2026-12-07\
+**Status:** Phase 1 complete and verified end-to-end.
+
+### What happened
+
+1.  The user pushed the Session 2 work (`4b33bf1`) and added remote
+    `origin`.
+2.  Built the frontend (structure and features in section 4). The user
+    committed and pushed it as `16a0ff6`, `e42351b`, `07e033f`,
+    `5bd7e2a`.
+3.  Ran the app in headless Edge. Bugs found and fixed (uncommitted):
+    -   Click-to-add stacked new devices on top of each other. Fix:
+        `findFreePosition` in `lib/flow.ts` places them in the nearest
+        free spot (unit test added).
+    -   Dropping a link onto a device did nothing, because nodes only
+        had a source handle. Fix: each `DeviceNode` has a whole-card
+        target handle that only takes pointer events while a link is
+        being dragged, and highlights valid drop targets.
+    -   Reopening the last project on page refresh did nothing, because
+        React StrictMode's effect cleanup cancelled the startup
+        sequence. Fix in `App.tsx`.
+    -   PC nodes showed the type as "Pc". Added `TYPE_LABEL`.
+4.  Verified the backend install from `requirements.txt` in a clean
+    venv (issue 2 resolved).
+5.  A mistaken `npm install` briefly created `package.json`,
+    `package-lock.json` and `node_modules/` in the repo root; they were
+    removed straight away and never committed.
+6.  The user asked to receive ready-to-run `git add`/`git commit`
+    commands regularly; added to `project.md` and section 2.
+
+### Files changed (uncommitted)
+
+-   `frontend/src/App.tsx`, `frontend/src/lib/flow.ts`,
+    `frontend/src/lib/flow.test.ts`,
+    `frontend/src/features/devices/DevicePalette.tsx`,
+    `frontend/src/features/topology/DeviceNode.tsx`,
+    `frontend/src/features/topology/deviceMeta.ts`, `project.md`,
+    `progress.md`.
+
+### Next session must
+
+1.  Check `git status` and confirm the Session 3 fixes were pushed.
+2.  Propose the Phase 2 plan (section 4) to the user and wait for
+    approval.
+
 ------------------------------------------------------------------------
 
 # 10. Handoff note to the next agent
@@ -590,15 +711,16 @@ assumptions.
 **First action:** read `project.md` and this file, run
 `git status` and `git log --oneline`, and run the backend tests.
 
-**Current task:** Phase 1 frontend (section 4, "Next task").
+**Current task:** Phase 2 planning (section 4, "Next task"). Phase 1
+is complete.
 
 **Do not:** push, commit, or change git remotes (section 2); generate
 the complete application; overwrite existing files; claim networking
 features work without tests; or mark unverified work as complete.
 
 **When a feature is finished and verified:** stop and tell the user it
-is ready to push, with the changed files, test results and a suggested
-commit message.
+is ready to push, with the changed files, test results and
+ready-to-run `git add <paths>` / `git commit -m "..."` commands.
 
 **After making progress:** update this file with the exact state of the
 code, tests, blockers and next task so another agent can continue
