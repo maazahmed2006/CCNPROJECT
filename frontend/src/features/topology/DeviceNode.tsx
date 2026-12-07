@@ -1,14 +1,16 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { Handle, Position, useConnection, type NodeProps } from '@xyflow/react'
 import { memo } from 'react'
 import type { DeviceNode as DeviceNodeType } from '../../lib/flow'
 import { useEditorStore } from '../../stores/editorStore'
-import { DEFAULT_SITE_BADGE, DEVICE_META, SITE_BADGE } from './deviceMeta'
+import { DEFAULT_SITE_BADGE, DEVICE_META, SITE_BADGE, TYPE_LABEL } from './deviceMeta'
 
 function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
   const device = useEditorStore((s) => s.topology.devices.find((d) => d.id === id))
   const usedPorts = useEditorStore(
     (s) => s.topology.links.filter((l) => l.a.device_id === id || l.b.device_id === id).length,
   )
+  const connecting = useConnection((c) => c.inProgress)
+  const isSource = useConnection((c) => c.inProgress && c.fromNode.id === id)
   if (!device) return null
 
   const meta = DEVICE_META[device.type]
@@ -37,7 +39,7 @@ function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
             <span className="truncate text-sm font-semibold text-slate-100">{device.name}</span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
-            <span className="capitalize">{device.type}</span>
+            <span>{TYPE_LABEL[device.type]}</span>
             <span aria-hidden>·</span>
             <span>
               {usedPorts}/{device.interfaces.length} ports
@@ -52,12 +54,25 @@ function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
           {device.site}
         </span>
       )}
-      {/* One connection handle; links are drawn border-to-border (floating), so its position is cosmetic. */}
+      {/* Links are drawn border-to-border (floating), so handle positions are cosmetic. */}
       <Handle
+        id="out"
         type="source"
         position={Position.Right}
-        className="!size-3 !border-2 !border-slate-900 !bg-emerald-400 opacity-0 transition group-hover:opacity-100"
+        className="!z-10 !size-3 !border-2 !border-slate-900 !bg-emerald-400 opacity-0 transition group-hover:opacity-100"
         title="Drag to another device to create a link"
+      />
+      {/* Whole-card drop target, only active while a link is being dragged. */}
+      <Handle
+        id="in"
+        type="target"
+        position={Position.Left}
+        isConnectableStart={false}
+        className={[
+          '!absolute !inset-0 !size-auto !translate-none !transform-none !rounded-xl !border-0 !bg-transparent',
+          connecting ? '' : '!pointer-events-none',
+          connecting && !isSource ? 'ring-2 ring-emerald-400/60' : '',
+        ].join(' ')}
       />
     </div>
   )

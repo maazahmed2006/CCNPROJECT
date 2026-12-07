@@ -25,4 +25,11 @@ export const SITE_BADGE: Record<string, string> = {
 
 export const DEFAULT_SITE_BADGE = 'bg-slate-500/20 text-slate-300'
 
+export const TYPE_LABEL: Record<DeviceType, string> = {
+  router: 'Router',
+  switch: 'Switch',
+  pc: 'PC',
+  server: 'Server',
+}
+
 export const DRAG_MIME = 'application/paknet-device'
