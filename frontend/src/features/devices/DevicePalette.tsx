@@ -1,5 +1,6 @@
 import { useReactFlow } from '@xyflow/react'
 import type { DragEvent } from 'react'
+import { findFreePosition } from '../../lib/flow'
 import { useEditorStore } from '../../stores/editorStore'
 import { SITES, type DeviceTemplate } from '../../types/topology'
 import { DEVICE_META, DRAG_MIME } from '../topology/deviceMeta'
@@ -25,12 +26,10 @@ export function DevicePalette() {
     const screen = pane
       ? { x: pane.left + pane.width / 2, y: pane.top + pane.height / 2 }
       : { x: window.innerWidth / 2, y: window.innerHeight / 2 }
-    const position = flow.screenToFlowPosition(screen)
-    // Small random spread so repeated clicks do not stack devices exactly.
-    addDevice(template.type, {
-      x: Math.round(position.x - 84 + (Math.random() - 0.5) * 60),
-      y: Math.round(position.y - 30 + (Math.random() - 0.5) * 60),
-    })
+    const centre = flow.screenToFlowPosition(screen)
+    const desired = { x: Math.round(centre.x - 84), y: Math.round(centre.y - 30) }
+    const occupied = useEditorStore.getState().nodes.map((n) => n.position)
+    addDevice(template.type, findFreePosition(occupied, desired))
   }
 
   const onDragStart = (event: DragEvent, template: DeviceTemplate) => {

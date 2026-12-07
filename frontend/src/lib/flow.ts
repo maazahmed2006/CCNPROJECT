@@ -18,6 +18,30 @@ export function gridPosition(index: number): Position {
   return { x: (index % GRID_COLUMNS) * GRID_X, y: Math.floor(index / GRID_COLUMNS) * GRID_Y }
 }
 
+/** Approximate on-canvas footprint of a device card, including spacing. */
+export const NODE_FOOTPRINT = { width: 190, height: 100 }
+
+/**
+ * Nearest position to `desired` (searching outward in rings) where a new device
+ * does not overlap any existing node.
+ */
+export function findFreePosition(occupied: Position[], desired: Position): Position {
+  const { width, height } = NODE_FOOTPRINT
+  const overlaps = (p: Position) =>
+    occupied.some((o) => Math.abs(o.x - p.x) < width && Math.abs(o.y - p.y) < height)
+  if (!overlaps(desired)) return desired
+  for (let ring = 1; ring <= 12; ring++) {
+    for (let dy = -ring; dy <= ring; dy++) {
+      for (let dx = -ring; dx <= ring; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue
+        const candidate = { x: desired.x + dx * width, y: desired.y + dy * height }
+        if (!overlaps(candidate)) return candidate
+      }
+    }
+  }
+  return desired
+}
+
 export function toFlowNodes(topology: Topology): DeviceNode[] {
   return topology.devices.map((device, index) => ({
     id: device.id,

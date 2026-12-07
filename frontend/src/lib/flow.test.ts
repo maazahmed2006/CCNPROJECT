@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleTopology } from '../test/fixtures'
-import { buildTopology, gridPosition, toFlowEdges, toFlowNodes } from './flow'
+import { buildTopology, findFreePosition, gridPosition, NODE_FOOTPRINT, toFlowEdges, toFlowNodes } from './flow'
 
 describe('topology <-> React Flow mapping', () => {
   it('maps devices to nodes and links to edges by ID only', () => {
@@ -28,6 +28,21 @@ describe('topology <-> React Flow mapping', () => {
     const topology = { ...sampleTopology(), layout: {} }
     const nodes = toFlowNodes(topology)
     expect(nodes.map((n) => n.position)).toEqual([0, 1, 2, 3].map(gridPosition))
+  })
+
+  it('finds a free spot for new devices instead of stacking them', () => {
+    const desired = { x: 100, y: 100 }
+    expect(findFreePosition([], desired)).toEqual(desired)
+    const placed: { x: number; y: number }[] = []
+    for (let i = 0; i < 6; i++) placed.push(findFreePosition(placed, desired))
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const overlap =
+          Math.abs(placed[i].x - placed[j].x) < NODE_FOOTPRINT.width &&
+          Math.abs(placed[i].y - placed[j].y) < NODE_FOOTPRINT.height
+        expect(overlap).toBe(false)
+      }
+    }
   })
 
   it('drops layout entries for nodes that are no longer devices', () => {
