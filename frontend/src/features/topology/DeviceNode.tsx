@@ -1,0 +1,66 @@
+import { Handle, Position, type NodeProps } from '@xyflow/react'
+import { memo } from 'react'
+import type { DeviceNode as DeviceNodeType } from '../../lib/flow'
+import { useEditorStore } from '../../stores/editorStore'
+import { DEFAULT_SITE_BADGE, DEVICE_META, SITE_BADGE } from './deviceMeta'
+
+function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
+  const device = useEditorStore((s) => s.topology.devices.find((d) => d.id === id))
+  const usedPorts = useEditorStore(
+    (s) => s.topology.links.filter((l) => l.a.device_id === id || l.b.device_id === id).length,
+  )
+  if (!device) return null
+
+  const meta = DEVICE_META[device.type]
+  const Icon = meta.icon
+  const offline = device.status === 'offline'
+
+  return (
+    <div
+      className={[
+        'group relative w-[168px] rounded-xl border bg-slate-900/95 px-3 py-2.5 shadow-lg shadow-black/30 transition',
+        selected ? 'border-emerald-400 ring-2 ring-emerald-400/40' : 'border-slate-700 hover:border-slate-500',
+        offline ? 'opacity-60' : '',
+      ].join(' ')}
+      title={`${device.name} (${device.type})`}
+    >
+      <div className="flex items-center gap-2.5">
+        <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ${meta.tile}`}>
+          <Icon className="size-5" strokeWidth={1.8} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`size-2 shrink-0 rounded-full ${offline ? 'bg-rose-500' : 'bg-emerald-400'}`}
+              aria-label={offline ? 'offline' : 'online'}
+            />
+            <span className="truncate text-sm font-semibold text-slate-100">{device.name}</span>
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span className="capitalize">{device.type}</span>
+            <span aria-hidden>·</span>
+            <span>
+              {usedPorts}/{device.interfaces.length} ports
+            </span>
+          </div>
+        </div>
+      </div>
+      {device.site && (
+        <span
+          className={`mt-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${SITE_BADGE[device.site] ?? DEFAULT_SITE_BADGE}`}
+        >
+          {device.site}
+        </span>
+      )}
+      {/* One connection handle; links are drawn border-to-border (floating), so its position is cosmetic. */}
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="!size-3 !border-2 !border-slate-900 !bg-emerald-400 opacity-0 transition group-hover:opacity-100"
+        title="Drag to another device to create a link"
+      />
+    </div>
+  )
+}
+
+export const DeviceNode = memo(DeviceNodeComponent)
