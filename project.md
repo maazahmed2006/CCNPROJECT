@@ -75,6 +75,20 @@ a product decision is needed.
 -   If a feature is simplified for teaching, clearly document the
     simplification in the UI and documentation.
 
+## Git and contribution rules
+
+These rules come from the project owner and apply to every session.
+
+-   **Never run `git push`**, and never add or change git remotes. The
+    project owner pushes every change personally so that they remain
+    the contributor on GitHub.
+-   **Do not create commits.** Leave changes uncommitted in the working
+    tree for the owner to review, commit and push.
+-   **As soon as a feature is finished and verified, stop and tell the
+    owner it is ready to push.** Include the files changed, the tests
+    and checks run with their results, and a suggested commit message.
+-   Wait for the owner before starting the next feature.
+
 ------------------------------------------------------------------------
 
 # 2. Product vision
