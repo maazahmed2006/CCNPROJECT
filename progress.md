@@ -14,10 +14,9 @@
 **Project:** PakNet --- Pakistan Disaster Response & Emergency
 Communication Network Simulator\
 **Specification:** `project.md`\
-**Overall status:** Phase 1 complete and verified in a real browser.
-Phase 2 not started.\
-**Current phase:** Phase 1 done; next is Phase 2 --- Domain model and
-configuration\
+**Overall status:** Phases 0--2 done (~30% of the project). Phase 2
+was checked by unit tests and build only, per the owner's pace rule.\
+**Current phase:** Next is Phase 3 --- Basic packet forwarding\
 **Last updated:** 2026-12-07\
 **Last verified commit:** `5bd7e2a` plus uncommitted Session 3 fixes
 (see section 9)\
@@ -233,22 +232,42 @@ and reload it (verified with a headless Edge test, section 8).
 
 ## Phase 2 --- Domain model and configuration
 
-**Status:** Not started. Wait for the user before starting.
+**Status:** Done (Session 4). Acceptance met: invalid addressing and
+device/link configuration produce clear errors (unit-tested).
 
-### Next task --- do this first
+-   Schema v2 (`simulator/core/topology.py`): `Interface.ip` (CIDR text,
+    or "addr mask"), `mode` access/trunk, `access_vlan`,
+    `allowed_vlans` (empty = all); `Device.gateway`, `Device.vlans`;
+    `Link.cost` (default 10). v1 documents still load.
+-   `simulator/addressing/ipv4.py`: parse/validate with `ipaddress`
+    (rejects network/broadcast/no-mask/32), subnet info.
+-   `simulator/core/analysis.py` → `POST /api/v1/topology/analyze`:
+    errors/warnings, not blocking save. Codes: `invalid_ip`,
+    `switch_port_has_ip`, `duplicate_ip`, `overlapping_subnets`,
+    `link_subnet_mismatch`, `access_vlan_missing`, `vlan_not_defined`,
+    `duplicate_vlan`, `port_mode_mismatch`, `access_vlan_mismatch`,
+    `port_mode_ignored`, `endpoint_no_ip`, `no_default_gateway`,
+    `invalid_gateway`, `gateway_not_in_subnet`, `gateway_is_self`,
+    `gateway_not_router`.
+-   Frontend: debounced analysis on every edit (`stores/analysisStore.ts`);
+    inspector interface rows expand to edit IP or switch mode/VLAN and
+    show network/mask/broadcast/host range; gateway field; switch VLAN
+    editor with one-click PakNet department VLANs; link cost; issue
+    lists (overview, device, link) that select the entity; red error
+    badge and IP on device cards. New switches default to access VLAN 1.
 
-Propose a small Phase 2 plan to the user before coding:
+## Phase 3 --- Basic packet forwarding
 
-1.  Add IPv4 fields to interfaces (address + prefix), endpoint default
-    gateway, and switch port mode (access VLAN / trunk allowed VLANs)
-    to `backend/simulator/core/topology.py`. Bump
-    `TOPOLOGY_SCHEMA_VERSION` to 2 and accept version 1 documents.
-2.  Add `simulator/addressing/` using Python `ipaddress`: validation,
-    network/broadcast, host range, same-subnet, gateway checks,
-    overlap detection. Tests first.
-3.  Extend `validate_topology` with addressing and VLAN issues (same
-    error shape) and show them in the inspector.
-4.  Add IP/VLAN editors to the device inspector.
+**Status:** Not started.
+
+### Next task
+
+Packet model + engine in `backend/simulator/packets/` (no FastAPI):
+endpoint local/remote decision, gateway, L2 path through switches
+respecting VLANs, router connected routes + longest-prefix match, TTL,
+drop reasons with explanations. `POST /api/v1/simulate/ping` returning
+the hop trace. Frontend: ping dialog, hop list inspector, animate the
+backend trace on the canvas.
 
 Do not begin Phase 2 until Phase 1 acceptance criteria in `project.md`
 are met or the user explicitly changes priorities.
@@ -654,6 +673,25 @@ started. Session paused by the user.
     leave it as is.
 2.  Start the "Next task" in section 4: scaffold the frontend.
 
+## Session 4 --- Phase 2 addressing and VLAN configuration
+
+**Date:** 2026-12-07\
+**Status:** Phase 2 done. Owner asked for faster work with lighter
+testing (recorded in `project.md`, "Pace").
+
+-   Checks: backend `pytest` 42 passed (8 new in
+    `tests/test_analysis.py`); frontend `npm test` 34 passed;
+    `npm run build` passed. No browser run.
+-   Files: `backend/simulator/core/topology.py`,
+    `backend/simulator/core/analysis.py`, `backend/simulator/addressing/`,
+    `backend/app/api/analysis.py`, `backend/app/main.py`,
+    `backend/tests/test_analysis.py`, `backend/tests/test_api.py`;
+    `frontend/src/types/topology.ts`, `api/client.ts`,
+    `lib/topology.ts`, `stores/editorStore.ts`,
+    `stores/analysisStore.ts`, `App.tsx`,
+    `features/devices/ConfigEditors.tsx`, `features/devices/Inspector.tsx`,
+    `features/topology/DeviceNode.tsx`; `project.md`, `progress.md`.
+
 ## Session 3 --- Phase 1 frontend and browser verification
 
 **Date:** 2026-12-07\
@@ -711,8 +749,8 @@ assumptions.
 **First action:** read `project.md` and this file, run
 `git status` and `git log --oneline`, and run the backend tests.
 
-**Current task:** Phase 2 planning (section 4, "Next task"). Phase 1
-is complete.
+**Current task:** Phase 3 packet forwarding (section 4). Phases 0--2
+are complete.
 
 **Do not:** push, commit, or change git remotes (section 2); generate
 the complete application; overwrite existing files; claim networking

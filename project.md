@@ -93,6 +93,12 @@ These rules come from the project owner and apply to every session.
     regularly, after each finished feature, not only at the end.
 -   Wait for the owner before starting the next feature.
 
+## Pace (owner preference, 2026-12-07)
+
+This is a university semester project. Work fast and keep token use
+low: a few focused tests per feature plus type check/build, no long
+manual or browser verification runs, short reports.
+
 ------------------------------------------------------------------------
 
 # 2. Product vision
