@@ -35,12 +35,11 @@ function useStartup() {
         return
       }
       await projects.refreshProjects()
+      if (cancelled) return
       const last = lastProjectId()
-      if (!cancelled && last && useProjectStore.getState().projects.some((p) => p.id === last)) {
-        await projects.open(last)
-      } else if (last) {
-        rememberProject(null)
-      }
+      if (!last) return
+      if (useProjectStore.getState().projects.some((p) => p.id === last)) await projects.open(last)
+      else rememberProject(null) // the remembered project was deleted
     })()
 
     const timer = setInterval(() => void useProjectStore.getState().checkHealth(), HEALTH_INTERVAL_MS)
