@@ -14,23 +14,26 @@
 **Project:** PakNet --- Pakistan Disaster Response & Emergency
 Communication Network Simulator\
 **Specification:** `project.md`\
-**Overall status:** Phases 0--2 done (~30% of the project). Phase 2
-was checked by unit tests and build only, per the owner's pace rule.\
-**Current phase:** Next is Phase 3 --- Basic packet forwarding\
+**Overall status:** MVP feature-complete (Phases 0--6 implemented,
+Phase 7 docs written). Verified by automated tests and build only
+since Session 4 (owner's pace rule); no browser run of the new UI.\
+**Current phase:** Phase 7 --- polish / optional live browser check\
 **Last updated:** 2026-12-07\
-**Last verified commit:** `5bd7e2a` plus uncommitted Session 3 fixes
-(see section 9)\
+**Last verified commit:** see `git log`; Session 6 work uncommitted
+until the owner pushes\
 **Active branch:** `master`, remote `origin` =
 `https://github.com/maazahmed2006/CCNPROJECT.git` (the user pushes).
 
 ## Current one-line summary
 
-Backend (FastAPI + SQLite, 30 pytest tests) and frontend (React 19 +
-React Flow 13 topology editor, 34 Vitest tests) both work. A browser
-test created a project, added and linked devices, renamed one, took a
-link down, saved, reloaded the page and got the same topology back.
-Next: Phase 2 (IP addressing, VLANs, config validation). The user
-commits and pushes personally; see section 2.
+Packet forwarding, VLAN switching, link-state routing with failover,
+ACLs, DHCP, the seeded four-site Pakistan network, all 8 guided
+scenarios, a dashboard with event log, README and networking-model doc
+exist. Backend 60 pytest tests pass (all 8 scenarios asserted);
+frontend 36 Vitest tests and `npm run build` pass. Not done: WebSocket
+event streaming (events are logged client-side from backend results),
+MAC learning, router-on-a-stick, DHCP relay. The owner commits and
+pushes personally; see section 2.
 
 ------------------------------------------------------------------------
 
@@ -258,9 +261,33 @@ device/link configuration produce clear errors (unit-tested).
 
 ## Phase 3 --- Basic packet forwarding
 
-**Status:** Not started.
+**Status:** In progress (Session 5, paused by the owner).
+
+-   Backend done and tested (`pytest` 51 passed):
+    `simulator/core/network.py` (indexes, operational interfaces),
+    `simulator/switching/l2.py` (VLAN-aware L2 BFS; access/trunk,
+    native VLAN 1; no MAC learning or STP),
+    `simulator/routing/table.py` (connected routes + longest-prefix
+    match), `simulator/packets/engine.py` (host local/remote decision,
+    gateway, router TTL, drop reasons, echo request + reply),
+    `app/api/simulation.py` (`POST /simulate/ping`,
+    `POST /topology/routes`), `tests/test_forwarding.py`.
+-   Frontend written but **not yet built or tested** (the build was
+    interrupted): `stores/simulationStore.ts`,
+    `features/simulation/PacketPanel.tsx` (hop list, playback, hop
+    details), `features/simulation/PingForm.tsx` (ping form + router
+    routing table), trace highlighting in `DeviceNode.tsx` and a moving
+    packet dot in `LinkEdge.tsx`, wired into `Inspector.tsx` and
+    `TopologyCanvas.tsx`; types and API client updated.
+-   Known limitation: only connected routes, so multi-router pings
+    drop with `no_route` until Phase 5 (link-state routing).
 
 ### Next task
+
+1.  Run `npm run build` and `npm test` in `frontend/`; fix any errors.
+2.  Then start Phase 4 (VLAN inter-routing, ACLs, DHCP).
+
+### Original Phase 3 plan
 
 Packet model + engine in `backend/simulator/packets/` (no FastAPI):
 endpoint local/remote decision, gateway, L2 path through switches
@@ -673,6 +700,43 @@ started. Session paused by the user.
     leave it as is.
 2.  Start the "Next task" in section 4: scaffold the frontend.
 
+## Session 6 --- Phases 3--7 completed (fast pass)
+
+**Date:** 2026-12-07\
+**Status:** MVP features implemented; tests + build pass.
+
+-   Phase 3 frontend built: ping form, trace panel with playback,
+    canvas highlighting and moving packet dot, router routing table.
+-   Phase 4: ACLs (`simulator/security/acl.py`; first match, implicit
+    deny, in/out per router interface; trace records `acl_checks` and
+    `denied_by`). DHCP (`simulator/services/dhcp.py`; pools, exclusions,
+    leases, exhaustion NAK, DORA trace, same-VLAN only).
+-   Phase 5: link-state routing in `simulator/routing/table.py`
+    (neighbours via L2 reachability, Dijkstra with link costs,
+    `routing_enabled` per router, route `path`). `POST
+    /simulate/link-change` returns per-router route diffs.
+-   Phase 6: seeded topology `simulator/scenarios/pakistan.py` (4
+    routers, 4 switches, 8 PCs, 1 server, 5 WAN links with costs,
+    SERVER-ACCESS ACL on R-ISB, Gilgit DHCP pool) and 8 scenarios in
+    `simulator/scenarios/runner.py`. Endpoints: `GET /example-topology`,
+    `GET /scenarios`, `POST /scenarios/{id}/run`, `POST
+    /topology/status`, `POST /simulate/dhcp`. Frontend: scenario panel
+    + "Load Pakistan network" in the left sidebar, Dashboard & events
+    tab (Recharts 3.11), event store, ACL/DHCP/routing editors.
+-   Phase 7: `README.md`, `docs/networking-model.md`.
+-   Schema: still version 2 (new fields have defaults): `acl_in`,
+    `acl_out`, `Device.acls`, `Device.dhcp_pools`,
+    `Device.routing_enabled`.
+-   Checks: `pytest` 60 passed; `npm test` 36 passed; `npm run build`
+    passed. No browser run.
+-   Known gaps: no WebSocket stream; no MAC table/STP; no
+    subinterfaces; no DHCP relay; JS bundle size warning.
+
+### Next task
+
+Optional: run both servers and click through the 8 scenarios in the
+browser to catch UI issues; otherwise the project is ready to present.
+
 ## Session 4 --- Phase 2 addressing and VLAN configuration
 
 **Date:** 2026-12-07\
@@ -749,8 +813,8 @@ assumptions.
 **First action:** read `project.md` and this file, run
 `git status` and `git log --oneline`, and run the backend tests.
 
-**Current task:** Phase 3 packet forwarding (section 4). Phases 0--2
-are complete.
+**Current task:** finish Phase 3: build and test the frontend
+(section 4, "Phase 3 → Next task"). Phase 3 backend is done.
 
 **Do not:** push, commit, or change git remotes (section 2); generate
 the complete application; overwrite existing files; claim networking

@@ -67,6 +67,48 @@ class Interface(_Model):
     access_vlan: VlanId | None = None
     # Trunk ports: empty list means "all VLANs defined on the switch".
     allowed_vlans: list[VlanId] = Field(default_factory=list, max_length=4094)
+    # Router interfaces: names of ACLs applied inbound / outbound.
+    acl_in: Annotated[str, StringConstraints(max_length=32)] | None = None
+    acl_out: Annotated[str, StringConstraints(max_length=32)] | None = None
+
+
+class AclAction(StrEnum):
+    PERMIT = "permit"
+    DENY = "deny"
+
+
+class AclProtocol(StrEnum):
+    IP = "ip"
+    ICMP = "icmp"
+
+
+class AclRule(_Model):
+    action: AclAction
+    protocol: AclProtocol = AclProtocol.IP
+    # "any", a host address ("10.20.20.10") or a CIDR prefix ("10.20.20.0/24").
+    source: AddressText = "any"
+    destination: AddressText = "any"
+    description: Annotated[str, StringConstraints(max_length=80)] = ""
+
+
+class Acl(_Model):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+    rules: list[AclRule] = Field(default_factory=list, max_length=200)
+
+
+class DhcpLease(_Model):
+    device_id: EntityId
+    interface_id: EntityId
+    ip: AddressText
+
+
+class DhcpPool(_Model):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+    network: AddressText  # e.g. "10.20.20.0/24"
+    gateway: AddressText | None = None
+    dns: AddressText | None = None
+    excluded: list[AddressText] = Field(default_factory=list, max_length=256)
+    leases: list[DhcpLease] = Field(default_factory=list, max_length=1024)
 
 
 class Vlan(_Model):
@@ -85,6 +127,11 @@ class Device(_Model):
     gateway: AddressText | None = None
     # Switches.
     vlans: list[Vlan] = Field(default_factory=list, max_length=4094)
+    # Routers: take part in the link-state routing domain.
+    routing_enabled: bool = True
+    acls: list[Acl] = Field(default_factory=list, max_length=50)
+    # Routers and servers.
+    dhcp_pools: list[DhcpPool] = Field(default_factory=list, max_length=50)
 
 
 class LinkEndpoint(_Model):

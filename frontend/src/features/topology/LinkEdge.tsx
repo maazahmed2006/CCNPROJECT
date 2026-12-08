@@ -3,6 +3,7 @@ import { memo } from 'react'
 import type { LinkEdge as LinkEdgeType } from '../../lib/flow'
 import { along, borderPoint, center, offsetSegment, type Rect } from '../../lib/geometry'
 import { useEditorStore } from '../../stores/editorStore'
+import { currentHopTarget, linkTraceState, useSimulationStore } from '../../stores/simulationStore'
 
 const PARALLEL_SPACING = 14
 
@@ -36,6 +37,13 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
     return (index - (pair.length - 1) / 2) * PARALLEL_SPACING
   })
 
+  const trace = useSimulationStore((s) => linkTraceState(s, id))
+  const packetKey = useSimulationStore((s) => {
+    const t = currentHopTarget(s)
+    return t && t.linkId === id ? `${t.deviceId}|${t.reply ? 1 : 0}` : ''
+  })
+  const packet = packetKey ? { deviceId: packetKey.split('|')[0], reply: packetKey.endsWith('|1') } : null
+
   const a = rectOf(sourceNode)
   const b = rectOf(targetNode)
   if (!a || !b || !link || !labels) return null
@@ -49,7 +57,10 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
   const labelPosB = along(end, start, 26)
   const down = link.status === 'down'
 
-  const stroke = selected ? '#34d399' : down ? '#f43f5e' : '#64748b'
+  const traced = trace !== ''
+  const stroke = selected ? '#34d399' : traced ? (packet?.reply ? '#38bdf8' : '#10b981') : down ? '#f43f5e' : '#64748b'
+  // Packet moves toward the device of the current hop.
+  const forward = packet ? packet.deviceId === target : true
 
   return (
     <>
@@ -57,8 +68,22 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
         id={id}
         path={path}
         interactionWidth={18}
-        style={{ stroke, strokeWidth: selected ? 3 : 2, strokeDasharray: down ? '6 5' : undefined }}
+        style={{
+          stroke,
+          strokeWidth: selected || traced ? 3 : 2,
+          strokeDasharray: down ? '6 5' : undefined,
+          opacity: trace === 'visited' ? 0.7 : 1,
+        }}
       />
+      {trace === 'current' && packet && (
+        <circle key={`${packet.deviceId}-${packet.reply}`} r={7} fill={packet.reply ? '#38bdf8' : '#34d399'} stroke="#022c22" strokeWidth={2}>
+          <animateMotion
+            dur="0.7s"
+            fill="freeze"
+            path={forward ? path : `M ${end.x},${end.y} L ${start.x},${start.y}`}
+          />
+        </circle>
+      )}
       <EdgeLabelRenderer>
         {[
           { text: labelA, pos: labelPosA },

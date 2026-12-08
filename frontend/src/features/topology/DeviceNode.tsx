@@ -3,7 +3,16 @@ import { memo } from 'react'
 import type { DeviceNode as DeviceNodeType } from '../../lib/flow'
 import { useAnalysisStore } from '../../stores/analysisStore'
 import { useEditorStore } from '../../stores/editorStore'
+import { nodeTraceState, useSimulationStore, type NodeTraceState } from '../../stores/simulationStore'
 import { DEFAULT_SITE_BADGE, DEVICE_META, SITE_BADGE, TYPE_LABEL } from './deviceMeta'
+
+const TRACE_CLASS: Record<NodeTraceState, string> = {
+  '': '',
+  visited: '!border-emerald-700',
+  current: '!border-emerald-400 ring-4 ring-emerald-400/40 scale-105',
+  'current-reply': '!border-sky-400 ring-4 ring-sky-400/40 scale-105',
+  dropped: '!border-rose-500 ring-4 ring-rose-500/40 scale-105',
+}
 
 function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
   const device = useEditorStore((s) => s.topology.devices.find((d) => d.id === id))
@@ -14,6 +23,7 @@ function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
     (s) => s.analysis?.issues.filter((i) => i.device_id === id && i.severity === 'error').length ?? 0,
   )
   const primaryIp = device?.interfaces.find((i) => i.ip)?.ip
+  const trace = useSimulationStore((s) => nodeTraceState(s, id))
   const connecting = useConnection((c) => c.inProgress)
   const isSource = useConnection((c) => c.inProgress && c.fromNode.id === id)
   if (!device) return null
@@ -28,6 +38,7 @@ function DeviceNodeComponent({ id, selected }: NodeProps<DeviceNodeType>) {
         'group relative w-[168px] rounded-xl border bg-slate-900/95 px-3 py-2.5 shadow-lg shadow-black/30 transition',
         selected ? 'border-emerald-400 ring-2 ring-emerald-400/40' : 'border-slate-700 hover:border-slate-500',
         offline ? 'opacity-60' : '',
+        TRACE_CLASS[trace],
       ].join(' ')}
       title={`${device.name} (${device.type})`}
     >

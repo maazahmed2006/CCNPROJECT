@@ -16,6 +16,7 @@ import { toast } from '../../stores/toastStore'
 import type { DeviceType } from '../../types/topology'
 import { DeviceNode } from './DeviceNode'
 import { DEVICE_META, DRAG_MIME } from './deviceMeta'
+import { PacketPanel } from '../simulation/PacketPanel'
 import { LinkEdge } from './LinkEdge'
 
 const nodeTypes = { device: DeviceNode }
@@ -112,6 +113,8 @@ export function TopologyCanvas() {
           nodeBorderRadius={6}
         />
       </ReactFlow>
+
+      <PacketPanel />
 
       {nodes.length === 0 && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

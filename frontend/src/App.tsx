@@ -9,7 +9,9 @@ import { ProjectBar, SAVE_EVENT } from './features/projects/ProjectBar'
 import { TopologyCanvas } from './features/topology/TopologyCanvas'
 import { useEditorStore } from './stores/editorStore'
 import { lastProjectId, rememberProject, useProjectStore } from './stores/projectStore'
+import { Dashboard } from './features/dashboard/Dashboard'
 import { startAnalysis } from './stores/analysisStore'
+import { useUiStore } from './stores/uiStore'
 import { toast } from './stores/toastStore'
 
 const HEALTH_INTERVAL_MS = 10_000
@@ -90,18 +92,39 @@ function useShortcuts() {
 export default function App() {
   useStartup()
   useShortcuts()
+  const view = useUiStore((s) => s.view)
+  const setView = useUiStore((s) => s.setView)
 
   return (
     <ReactFlowProvider>
       <div className="flex h-screen flex-col bg-slate-950 text-slate-200">
         <ProjectBar />
-        <div className="flex min-h-0 flex-1">
+        <nav className="flex shrink-0 gap-1 border-b border-slate-800 bg-slate-950 px-4">
+          {(['lab', 'dashboard'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              className={`border-b-2 px-3 py-1.5 text-xs font-medium ${
+                view === v ? 'border-emerald-400 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'
+              }`}
+            >
+              {v === 'lab' ? 'Topology lab' : 'Dashboard & events'}
+            </button>
+          ))}
+        </nav>
+        <div className={`min-h-0 flex-1 ${view === 'lab' ? 'flex' : 'hidden'}`}>
           <DevicePalette />
           <main className="min-w-0 flex-1">
             <TopologyCanvas />
           </main>
           <Inspector />
         </div>
+        {view === 'dashboard' && (
+          <div className="min-h-0 flex-1">
+            <Dashboard onOpenLab={() => setView('lab')} />
+          </div>
+        )}
         <StatusBar />
         <Toasts />
       </div>

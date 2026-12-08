@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { peerOf } from '../../lib/topology'
 import { useAnalysisStore } from '../../stores/analysisStore'
 import { useEditorStore, type Selection } from '../../stores/editorStore'
+import { InterfaceAclSelect } from './RouterEditors'
 import { DEPARTMENT_VLANS, type ConfigIssue, type Device, type Interface, type Link } from '../../types/topology'
 
 /** Text input that commits on blur/Enter and reverts on Escape. */
@@ -202,6 +203,8 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
               />
             </label>
           )}
+
+          {device.type === 'router' && <InterfaceAclSelect device={device} interfaceId={iface.id} />}
 
           {subnet && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-md bg-slate-900 px-2.5 py-2 font-mono text-[10.5px]">

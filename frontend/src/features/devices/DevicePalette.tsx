@@ -1,6 +1,7 @@
 import { useReactFlow } from '@xyflow/react'
 import type { DragEvent } from 'react'
 import { findFreePosition } from '../../lib/flow'
+import { ScenarioPanel } from '../scenarios/ScenarioPanel'
 import { useEditorStore } from '../../stores/editorStore'
 import { SITES, type DeviceTemplate } from '../../types/topology'
 import { DEVICE_META, DRAG_MIME } from '../topology/deviceMeta'
@@ -91,6 +92,8 @@ export function DevicePalette() {
           ))}
         </select>
       </section>
+
+      <ScenarioPanel />
 
       <section className="mt-auto">
         <h2 className="panel-title">Shortcuts</h2>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useEditorStore } from '../../stores/editorStore'
 import { CATALOG, sampleTopology } from '../../test/fixtures'
@@ -47,11 +47,11 @@ describe('Inspector', () => {
     expect(state().topology.devices.find((d) => d.id === 'sw1')?.name).toBe('Core-SW')
   })
 
-  it('toggles a link state and deletes the link', () => {
+  it('toggles a link state and deletes the link', async () => {
     state().select({ kind: 'link', id: 'l3' })
     render(<Inspector />)
     fireEvent.click(screen.getByRole('radio', { name: 'Up' }))
-    expect(state().topology.links.find((l) => l.id === 'l3')?.status).toBe('up')
+    await waitFor(() => expect(state().topology.links.find((l) => l.id === 'l3')?.status).toBe('up'))
     fireEvent.click(screen.getByRole('button', { name: /Delete link/ }))
     expect(state().topology.links.map((l) => l.id)).toEqual(['l1', 'l2'])
     expect(state().selection).toBeNull()

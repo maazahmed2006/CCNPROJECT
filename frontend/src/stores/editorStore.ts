@@ -53,7 +53,12 @@ export interface EditorState {
   currentTopology: () => Topology
 
   addDevice: (type: DeviceType, position: XYPosition) => Device | null
-  updateDevice: (id: string, patch: Partial<Pick<Device, 'name' | 'site' | 'status' | 'gateway' | 'vlans'>>) => void
+  updateDevice: (
+    id: string,
+    patch: Partial<Pick<Device, 'name' | 'site' | 'status' | 'gateway' | 'vlans' | 'acls' | 'dhcp_pools' | 'routing_enabled'>>,
+  ) => void
+  /** Applies a backend-computed topology with the same devices/links (e.g. after DHCP), keeping canvas positions. */
+  applyTopology: (topology: Topology) => void
   updateInterface: (deviceId: string, interfaceId: string, patch: Partial<Omit<Interface, 'id'>>) => void
   deleteDevices: (ids: string[]) => void
   connect: (sourceId: string, targetId: string) => ConnectResult
@@ -191,6 +196,8 @@ export const useEditorStore = create<EditorState>((set, get) => {
         topology: { ...topology, devices: topology.devices.map((d) => (d.id === id ? { ...d, ...patch } : d)) },
       })
     },
+
+    applyTopology: (topology) => commit({ topology: { ...topology, layout: {} } }),
 
     updateInterface: (deviceId, interfaceId, patch) => {
       const { topology } = get()

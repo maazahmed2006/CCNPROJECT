@@ -5,6 +5,8 @@ import { issuesForDevice, issuesForLink, useAnalysisStore } from '../../stores/a
 import { useEditorStore } from '../../stores/editorStore'
 import { SITES, type Device, type Link, type LinkEndpoint } from '../../types/topology'
 import { DEVICE_META } from '../topology/deviceMeta'
+import { PingForm, RoutingTable } from '../simulation/PingForm'
+import { AclEditor, DhcpClientButton, DhcpPoolEditor, RoutingToggle, setLinkStatus } from './RouterEditors'
 import { CommitInput, GatewayField, InterfaceRow, IssueList, VlanEditor } from './ConfigEditors'
 
 export function Inspector() {
@@ -133,6 +135,13 @@ function DeviceInspector({ device }: { device: Device }) {
 
       <IssueList issues={issuesForDevice(analysis, device.id)} />
 
+      {device.type !== 'switch' && <PingForm device={device} />}
+      {(device.type === 'pc' || device.type === 'server') && <DhcpClientButton device={device} />}
+      {device.type === 'router' && <RoutingToggle device={device} />}
+      {device.type === 'router' && <RoutingTable routerId={device.id} />}
+      {device.type === 'router' && <AclEditor device={device} />}
+      {(device.type === 'router' || device.type === 'server') && <DhcpPoolEditor device={device} />}
+
       {device.type === 'switch' && <VlanEditor device={device} />}
 
       <section>
@@ -231,7 +240,7 @@ function LinkInspector({ link }: { link: Link }) {
             { value: 'down', label: 'Down', tone: 'rose' },
           ]}
           value={link.status}
-          onChange={(status) => updateLink(link.id, { status: status as Link['status'] })}
+          onChange={(status) => void setLinkStatus(link, status as Link['status'])}
         />
       </div>
 
@@ -248,7 +257,8 @@ function LinkInspector({ link }: { link: Link }) {
           }}
         />
         <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-          Link state and cost are stored now; route calculation that uses them arrives with the routing engine.
+          Routers recompute shortest paths (Dijkstra) over up links using these costs. Packets already sent are not
+          rerouted; new packets use the new routes.
         </p>
       </div>
 
