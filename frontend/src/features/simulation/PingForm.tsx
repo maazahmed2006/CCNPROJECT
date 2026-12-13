@@ -47,7 +47,7 @@ export function PingForm({ device }: { device: Device }) {
           ))}
         </datalist>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <label className="flex items-center gap-1.5 text-xs text-neutral-600">
             TTL
             <input
               type="number"
@@ -90,12 +90,12 @@ export function RoutingTable({ routerId }: { routerId: string }) {
     <section>
       <h3 className="panel-title">Routing table</h3>
       {routes === null ? (
-        <p className="text-xs text-slate-500">Unavailable (fix topology errors first).</p>
+        <p className="text-xs text-neutral-500">Unavailable (fix topology errors first).</p>
       ) : routes.length === 0 ? (
-        <p className="text-xs text-slate-500">No routes. Give interfaces IP addresses and connect them with up links.</p>
+        <p className="text-xs text-neutral-500">No routes. Give interfaces IP addresses and connect them with up links.</p>
       ) : (
-        <table className="w-full table-fixed font-mono text-[10.5px]">
-          <thead className="text-left text-slate-500">
+        <table className="w-full table-fixed font-mono text-xs">
+          <thead className="text-left text-neutral-500">
             <tr>
               <th className="w-[38%] pb-1 font-normal">Prefix</th>
               <th className="pb-1 font-normal">Next hop</th>
@@ -105,9 +105,9 @@ export function RoutingTable({ routerId }: { routerId: string }) {
           </thead>
           <tbody>
             {routes.map((r) => (
-              <tr key={`${r.prefix}-${r.interface}`} className="border-t border-slate-800 text-slate-300">
-                <td className="truncate py-1 text-sky-300">{r.prefix}</td>
-                <td className="truncate">{r.next_hop ?? <span className="text-slate-500">connected</span>}</td>
+              <tr key={`${r.prefix}-${r.interface}`} className="border-t border-neutral-200 text-neutral-700">
+                <td className="truncate py-1 text-sky-700">{r.prefix}</td>
+                <td className="truncate">{r.next_hop ?? <span className="text-neutral-500">connected</span>}</td>
                 <td>{r.interface}</td>
                 <td className="text-right">{r.metric}</td>
               </tr>

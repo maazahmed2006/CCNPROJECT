@@ -36,16 +36,16 @@ function AclCard({ acl, onChange, onDelete }: { acl: Acl; onChange: (a: Acl) => 
   const [error, setError] = useState<string | null>(null)
   useEffect(() => setText(formatRules(acl.rules)), [acl.rules])
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+    <div className="rounded-lg border border-neutral-200 bg-white p-2.5">
       <div className="mb-1.5 flex items-center gap-2">
-        <span className="font-mono text-xs font-semibold text-amber-200">{acl.name}</span>
-        <span className="text-[10px] text-slate-500">{acl.rules.length} rules + implicit deny</span>
+        <span className="font-mono text-xs font-semibold text-amber-800">{acl.name}</span>
+        <span className="text-xs text-neutral-500">{acl.rules.length} rules + implicit deny</span>
         <button type="button" className="icon-btn ml-auto p-1" aria-label={`Delete ACL ${acl.name}`} onClick={onDelete}>
           <Trash2 className="size-3.5" />
         </button>
       </div>
       <textarea
-        className="field min-h-24 resize-y font-mono text-[11px] leading-relaxed"
+        className="field min-h-24 resize-y font-mono text-xs leading-relaxed"
         value={text}
         spellCheck={false}
         placeholder={'permit ip 10.20.20.0/24 any # rescue\ndeny ip any any'}
@@ -56,7 +56,7 @@ function AclCard({ acl, onChange, onDelete }: { acl: Acl; onChange: (a: Acl) => 
           if (!parsed.error) onChange({ ...acl, rules: parsed.rules })
         }}
       />
-      {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
     </div>
   )
 }
@@ -92,11 +92,11 @@ export function AclEditor({ device }: { device: Device }) {
         }}
       >
         <input className="field py-1.5 font-mono text-xs" placeholder="New ACL name" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="submit" className="icon-btn border border-slate-700" aria-label="Add ACL" disabled={!clean}>
+        <button type="submit" className="icon-btn border border-neutral-300" aria-label="Add ACL" disabled={!clean}>
           <Plus className="size-4" />
         </button>
       </form>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
         First matching rule wins; unmatched traffic is denied. Apply an ACL in or out on an interface below.
       </p>
     </section>
@@ -110,7 +110,7 @@ export function InterfaceAclSelect({ device, interfaceId }: { device: Device; in
   if (!iface) return null
   const names = (device.acls ?? []).map((a) => a.name)
   const select = (dir: 'acl_in' | 'acl_out') => (
-    <label className="text-[11px] text-slate-400">
+    <label className="text-xs text-neutral-600">
       ACL {dir === 'acl_in' ? 'in' : 'out'}
       <select
         className="field mt-1 py-1.5 text-xs"
@@ -139,15 +139,15 @@ export function InterfaceAclSelect({ device, interfaceId }: { device: Device; in
 
 function PoolCard({ pool, devices, onChange, onDelete }: { pool: DhcpPool; devices: Device[]; onChange: (p: DhcpPool) => void; onDelete: () => void }) {
   const field = (label: string, key: 'network' | 'gateway' | 'dns', placeholder: string) => (
-    <label className="text-[11px] text-slate-400">
+    <label className="text-xs text-neutral-600">
       {label}
       <CommitInput className="mt-1" value={pool[key] ?? ''} placeholder={placeholder} onCommit={(v) => onChange({ ...pool, [key]: v || null })} />
     </label>
   )
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-2.5">
       <div className="flex items-center">
-        <span className="font-mono text-xs font-semibold text-sky-200">{pool.name}</span>
+        <span className="font-mono text-xs font-semibold text-sky-800">{pool.name}</span>
         <button type="button" className="icon-btn ml-auto p-1" aria-label={`Delete pool ${pool.name}`} onClick={onDelete}>
           <Trash2 className="size-3.5" />
         </button>
@@ -157,7 +157,7 @@ function PoolCard({ pool, devices, onChange, onDelete }: { pool: DhcpPool; devic
         {field('Gateway', 'gateway', '10.40.20.1')}
         {field('DNS', 'dns', '10.10.50.10')}
       </div>
-      <label className="text-[11px] text-slate-400">
+      <label className="text-xs text-neutral-600">
         Excluded (comma separated, ranges with -)
         <CommitInput
           className="mt-1"
@@ -167,19 +167,19 @@ function PoolCard({ pool, devices, onChange, onDelete }: { pool: DhcpPool; devic
         />
       </label>
       <div>
-        <p className="text-[11px] text-slate-400">Leases ({pool.leases.length})</p>
+        <p className="text-xs text-neutral-600">Leases ({pool.leases.length})</p>
         {pool.leases.length > 0 && (
-          <ul className="mt-1 font-mono text-[10.5px] text-slate-300">
+          <ul className="mt-1 font-mono text-xs text-neutral-700">
             {pool.leases.map((l) => (
               <li key={`${l.device_id}-${l.interface_id}`} className="flex justify-between">
                 <span>{l.ip}</span>
-                <span className="text-slate-500">{devices.find((d) => d.id === l.device_id)?.name ?? l.device_id}</span>
+                <span className="text-neutral-500">{devices.find((d) => d.id === l.device_id)?.name ?? l.device_id}</span>
               </li>
             ))}
           </ul>
         )}
         {pool.leases.length > 0 && (
-          <button type="button" className="mt-1 text-[11px] text-slate-400 hover:text-rose-300" onClick={() => onChange({ ...pool, leases: [] })}>
+          <button type="button" className="mt-1 text-xs text-neutral-600 hover:text-rose-700" onClick={() => onChange({ ...pool, leases: [] })}>
             Clear leases
           </button>
         )}
@@ -203,7 +203,7 @@ export function DhcpPoolEditor({ device }: { device: Device }) {
       </div>
       <button
         type="button"
-        className="mt-2 text-[11px] text-emerald-300 hover:underline"
+        className="mt-2 text-xs text-emerald-700 hover:underline"
         onClick={() => {
           let n = pools.length + 1
           while (pools.some((p) => p.name === `POOL${n}`)) n++
@@ -240,11 +240,11 @@ export function DhcpClientButton({ device }: { device: Device }) {
         <Wifi className="size-3.5" /> {busy ? 'Requesting…' : 'Get address by DHCP'}
       </button>
       {result && (
-        <ol className="mt-2 flex flex-col gap-1 text-[11px]">
+        <ol className="mt-2 flex flex-col gap-1 text-xs">
           {result.steps.map((s, i) => (
             <li key={i} className="flex gap-2">
-              <span className={`w-16 shrink-0 rounded px-1 text-center font-mono font-semibold ${s.message === 'NAK' ? 'bg-rose-500/20 text-rose-200' : 'bg-sky-500/15 text-sky-200'}`}>{s.message}</span>
-              <span className="text-slate-400">{s.explanation}</span>
+              <span className={`w-16 shrink-0 rounded px-1 text-center font-mono font-semibold ${s.message === 'NAK' ? 'bg-rose-500/20 text-rose-800' : 'bg-sky-500/15 text-sky-800'}`}>{s.message}</span>
+              <span className="text-neutral-600">{s.explanation}</span>
             </li>
           ))}
         </ol>
@@ -257,7 +257,7 @@ export function RoutingToggle({ device }: { device: Device }) {
   const updateDevice = useEditorStore((s) => s.updateDevice)
   const on = device.routing_enabled !== false
   return (
-    <label className="flex items-center gap-2 text-xs text-slate-300">
+    <label className="flex items-center gap-2 text-xs text-neutral-700">
       <input type="checkbox" checked={on} onChange={(e) => updateDevice(device.id, { routing_enabled: e.target.checked })} className="accent-emerald-500" />
       Link-state routing (OSPF-inspired)
     </label>

@@ -15,13 +15,16 @@ connected to an access port in that VLAN on the site switch.
 
 from __future__ import annotations
 
+from simulator.core.topology import Topology
+
 SITE_OCTET = {"Islamabad": 10, "Muzaffarabad": 20, "Abbottabad": 30, "Gilgit": 40}
 SITE_CODE = {"Islamabad": "ISB", "Muzaffarabad": "MZD", "Abbottabad": "ABT", "Gilgit": "GLT"}
 VLAN_NAMES = {10: "Police", 20: "Rescue", 30: "Medical", 40: "Administration", 50: "Servers"}
 
-# site -> (origin x, y, direction of LAN: +1 below router, -1 above)
-ORIGINS = {"Gilgit": (520, -760, -1), "Muzaffarabad": (-260, -180, 1), "Abbottabad": (1300, -180, 1),
-           "Islamabad": (520, 260, 1)}
+# site -> (router x, y, direction of LAN: +1 = switch and hosts below the router).
+# Gilgit sits top-centre, Muzaffarabad and Abbottabad left/right, Islamabad bottom-centre.
+ORIGINS = {"Gilgit": (520, -420, 1), "Muzaffarabad": (-200, 40, 1), "Abbottabad": (1240, 40, 1),
+           "Islamabad": (520, 380, 1)}
 
 # site -> list of (vlan, endpoint name suffix, host octet or None for DHCP client)
 LANS = {
@@ -60,7 +63,7 @@ def build_pakistan_topology() -> dict:
                   "vlans": [{"id": v, "name": VLAN_NAMES[v]} for v, _n, _h in LANS[site]]}
         devices[r_id], devices[sw_id] = router, switch
         layout[r_id] = {"x": ox, "y": oy}
-        layout[sw_id] = {"x": ox, "y": oy + d * 190}
+        layout[sw_id] = {"x": ox, "y": oy + d * 150}
 
         for idx, (vlan, label, host) in enumerate(LANS[site]):
             r_if = f"{r_id}-lan{vlan}"
@@ -85,7 +88,7 @@ def build_pakistan_topology() -> dict:
             if is_server:
                 host_dev["name"] = "SRV-ISB-Emergency"
             devices[h_id] = host_dev
-            layout[h_id] = {"x": ox + (idx - (len(LANS[site]) - 1) / 2) * 220, "y": oy + d * 380}
+            layout[h_id] = {"x": ox + (idx - (len(LANS[site]) - 1) / 2) * 220, "y": oy + d * 290}
             links.append({"id": f"lan-{code.lower()}-{vlan}-host", "a": {"device_id": sw_id, "interface_id": pc_port},
                           "b": {"device_id": h_id, "interface_id": h_if}, "cost": 1})
 
@@ -119,4 +122,6 @@ def build_pakistan_topology() -> dict:
                                            "gateway": "10.40.20.1", "dns": SERVER_IP,
                                            "excluded": ["10.40.20.1-10.40.20.99"], "leases": []})
 
-    return {"version": 2, "devices": list(devices.values()), "links": links, "layout": layout}
+    raw = {"version": 2, "devices": list(devices.values()), "links": links, "layout": layout}
+    # Validate and fill in defaults (device status, link status) so every client sees a complete document.
+    return Topology.model_validate(raw).model_dump(mode="json")

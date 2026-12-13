@@ -9,21 +9,21 @@ export interface DeviceMeta {
 }
 
 export const DEVICE_META: Record<DeviceType, DeviceMeta> = {
-  router: { icon: Router, tile: 'bg-sky-500/15 text-sky-300 ring-sky-400/30', accent: '#38bdf8' },
-  switch: { icon: Network, tile: 'bg-violet-500/15 text-violet-300 ring-violet-400/30', accent: '#a78bfa' },
-  pc: { icon: Monitor, tile: 'bg-amber-500/15 text-amber-300 ring-amber-400/30', accent: '#fbbf24' },
-  server: { icon: Server, tile: 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/30', accent: '#34d399' },
+  router: { icon: Router, tile: 'bg-sky-500/15 text-sky-700 ring-sky-600/30', accent: '#0284c7' },
+  switch: { icon: Network, tile: 'bg-violet-500/15 text-violet-700 ring-violet-600/30', accent: '#7c3aed' },
+  pc: { icon: Monitor, tile: 'bg-amber-500/15 text-amber-700 ring-amber-600/30', accent: '#d97706' },
+  server: { icon: Server, tile: 'bg-emerald-500/15 text-emerald-700 ring-emerald-600/30', accent: '#059669' },
 }
 
 /** Badge colours per site so devices from the same city are easy to spot. */
 export const SITE_BADGE: Record<string, string> = {
-  Islamabad: 'bg-emerald-500/15 text-emerald-300',
-  Muzaffarabad: 'bg-sky-500/15 text-sky-300',
-  Abbottabad: 'bg-orange-500/15 text-orange-300',
-  Gilgit: 'bg-fuchsia-500/15 text-fuchsia-300',
+  Islamabad: 'bg-emerald-500/15 text-emerald-700',
+  Muzaffarabad: 'bg-sky-500/15 text-sky-700',
+  Abbottabad: 'bg-orange-500/15 text-orange-700',
+  Gilgit: 'bg-fuchsia-500/15 text-fuchsia-700',
 }
 
-export const DEFAULT_SITE_BADGE = 'bg-slate-500/20 text-slate-300'
+export const DEFAULT_SITE_BADGE = 'bg-neutral-500/20 text-neutral-700'
 
 export const TYPE_LABEL: Record<DeviceType, string> = {
   router: 'Router',

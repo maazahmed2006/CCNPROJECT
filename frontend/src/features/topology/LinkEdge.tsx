@@ -58,7 +58,7 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
   const down = link.status === 'down'
 
   const traced = trace !== ''
-  const stroke = selected ? '#34d399' : traced ? (packet?.reply ? '#38bdf8' : '#10b981') : down ? '#f43f5e' : '#64748b'
+  const stroke = selected ? '#171717' : traced ? (packet?.reply ? '#2563eb' : '#16a34a') : down ? '#dc2626' : '#a3a3a3'
   // Packet moves toward the device of the current hop.
   const forward = packet ? packet.deviceId === target : true
 
@@ -76,7 +76,7 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
         }}
       />
       {trace === 'current' && packet && (
-        <circle key={`${packet.deviceId}-${packet.reply}`} r={7} fill={packet.reply ? '#38bdf8' : '#34d399'} stroke="#022c22" strokeWidth={2}>
+        <circle key={`${packet.deviceId}-${packet.reply}`} r={7} fill={packet.reply ? '#2563eb' : '#16a34a'} stroke="#ffffff" strokeWidth={2}>
           <animateMotion
             dur="0.7s"
             fill="freeze"
@@ -91,7 +91,7 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
         ].map(({ text, pos }, i) => (
           <div
             key={i}
-            className="nodrag nopan pointer-events-none absolute rounded bg-slate-950/90 px-1 font-mono text-[10px] text-slate-300 ring-1 ring-slate-700"
+            className="nodrag nopan pointer-events-none absolute rounded bg-neutral-50/90 px-1 font-mono text-xs text-neutral-700 ring-1 ring-neutral-300"
             style={{ transform: `translate(-50%, -50%) translate(${pos.x}px, ${pos.y}px)` }}
           >
             {text}
@@ -99,7 +99,7 @@ function LinkEdgeComponent({ id, source, target, selected }: EdgeProps<LinkEdgeT
         ))}
         {down && (
           <div
-            className="nodrag nopan pointer-events-none absolute rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white"
+            className="nodrag nopan pointer-events-none absolute rounded bg-rose-500 px-1.5 py-0.5 text-xs font-bold tracking-wide text-white"
             style={{
               transform: `translate(-50%, -50%) translate(${(start.x + end.x) / 2}px, ${(start.y + end.y) / 2}px)`,
             }}

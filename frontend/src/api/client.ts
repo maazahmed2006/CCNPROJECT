@@ -9,7 +9,9 @@ import type {
   RouteEntry,
   ScenarioRun, Health, Project, ProjectSummary, Topology } from '../types/topology'
 
-const BASE = '/api/v1'
+// Locally the Vite dev server proxies /api to the backend. For a static deployment
+// (e.g. Cloudflare Pages) set VITE_API_BASE_URL to the public backend URL at build time.
+const BASE = `${(import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')}/api/v1`
 
 /** An error returned by the backend in its standard `{error: {...}}` shape, or a network failure. */
 export class ApiError extends Error {

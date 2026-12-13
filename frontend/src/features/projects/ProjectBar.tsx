@@ -110,19 +110,19 @@ export function ProjectBar() {
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-800 bg-slate-950 px-4">
+    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4">
       <div className="flex items-center gap-2.5 pr-2">
         <img src="/favicon.svg" alt="" className="size-7" />
         <div className="leading-tight">
-          <p className="text-sm font-bold tracking-wide text-slate-100">PakNet</p>
-          <p className="text-[10px] text-slate-500">Disaster response network lab</p>
+          <p className="text-sm font-bold tracking-wide text-neutral-900">PakNet</p>
+          <p className="text-xs text-neutral-500">Disaster response network lab</p>
         </div>
       </div>
 
-      <div className="h-6 w-px bg-slate-800" />
+      <div className="h-6 w-px bg-neutral-200" />
 
       <div className="flex items-center gap-1.5">
-        <FolderOpen className="size-4 text-slate-500" />
+        <FolderOpen className="size-4 text-neutral-500" />
         <label htmlFor="project-picker" className="sr-only">
           Open project
         </label>
@@ -142,7 +142,7 @@ export function ProjectBar() {
           ))}
         </select>
         {dirty && (
-          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300" title="Unsaved changes">
+          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700" title="Unsaved changes">
             unsaved
           </span>
         )}
@@ -154,7 +154,7 @@ export function ProjectBar() {
         <IconButton label="Delete project" onClick={remove} icon={Trash2} disabled={!project || busy !== null} />
       </div>
 
-      <div className="h-6 w-px bg-slate-800" />
+      <div className="h-6 w-px bg-neutral-200" />
 
       <div className="flex items-center gap-1">
         <IconButton label="Undo (Ctrl+Z)" onClick={undo} icon={Undo2} disabled={!canUndo} />

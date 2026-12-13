@@ -68,11 +68,11 @@ export function ScenarioPanel() {
   if (run) {
     return (
       <section>
-        <button type="button" onClick={() => setRun(null)} className="mb-2 flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200">
+        <button type="button" onClick={() => setRun(null)} className="mb-2 flex items-center gap-1 text-xs text-neutral-600 hover:text-neutral-800">
           <ArrowLeft className="size-3" /> All scenarios
         </button>
-        <h2 className="text-sm font-semibold text-slate-100">{run.title}</h2>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{run.description}</p>
+        <h2 className="text-sm font-semibold text-neutral-900">{run.title}</h2>
+        <p className="mt-1 text-xs leading-relaxed text-neutral-600">{run.description}</p>
         <ol className="mt-3 flex flex-col gap-1.5">
           {run.steps.map((step, i) => {
             const Icon = step.ok ? CheckCircle2 : XCircle
@@ -82,24 +82,24 @@ export function ScenarioPanel() {
                   type="button"
                   disabled={!step.ping}
                   onClick={() => step.ping && useSimulationStore.getState().show(step.ping)}
-                  className={`w-full rounded-lg border border-slate-800 bg-slate-900 p-2 text-left ${step.ping ? 'hover:border-slate-600' : 'cursor-default'}`}
+                  className={`w-full rounded-lg border border-neutral-200 bg-white p-2 text-left ${step.ping ? 'hover:border-neutral-400' : 'cursor-default'}`}
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-slate-100">
-                    <Icon className={`size-3.5 shrink-0 ${step.ok ? 'text-emerald-400' : 'text-rose-400'}`} />
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-900">
+                    <Icon className={`size-3.5 shrink-0 ${step.ok ? 'text-emerald-600' : 'text-rose-600'}`} />
                     {i + 1}. {step.title}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-slate-400">{step.summary}</span>
+                  <span className="mt-0.5 block text-xs text-neutral-600">{step.summary}</span>
                   {step.route_changes?.slice(0, 6).map((c) => (
-                    <span key={`${c.router_id}-${c.prefix}`} className="mt-0.5 block font-mono text-[10px] text-sky-300">
+                    <span key={`${c.router_id}-${c.prefix}`} className="mt-0.5 block font-mono text-xs text-sky-700">
                       {c.router} {c.prefix}: {c.old?.next_hop ?? (c.old ? 'conn' : '—')} → {c.new?.next_hop ?? (c.new ? 'conn' : 'removed')}
                     </span>
                   ))}
                   {step.dhcp?.steps.map((d, j) => (
-                    <span key={j} className="mt-0.5 block font-mono text-[10px] text-sky-300">
+                    <span key={j} className="mt-0.5 block font-mono text-xs text-sky-700">
                       {d.message} {d.sender} → {d.receiver}
                     </span>
                   ))}
-                  {step.ping && <span className="mt-1 block text-[10px] text-emerald-300">Click to replay trace</span>}
+                  {step.ping && <span className="mt-1 block text-xs text-emerald-700">Click to replay trace</span>}
                 </button>
               </li>
             )
@@ -123,9 +123,9 @@ export function ScenarioPanel() {
               disabled={busy}
               onClick={() => void start(s.id)}
               title={s.description}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-slate-300 hover:bg-slate-800"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-neutral-700 hover:bg-neutral-200"
             >
-              <PlayCircle className="size-3.5 shrink-0 text-emerald-400" />
+              <PlayCircle className="size-3.5 shrink-0 text-emerald-600" />
               {s.title}
             </button>
           </li>

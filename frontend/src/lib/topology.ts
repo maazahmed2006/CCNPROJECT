@@ -137,10 +137,10 @@ export function topologyStats(topology: Topology): TopologyStats {
   const sites = new Set<string>()
   for (const d of topology.devices) {
     devicesByType[d.type]++
-    if (d.status === 'online') online++
+    if (d.status !== 'offline') online++
     if (d.site) sites.add(d.site)
   }
-  const linksUp = topology.links.filter((l) => l.status === 'up').length
+  const linksUp = topology.links.filter((l) => l.status !== 'down').length
   return {
     devicesByType,
     online,

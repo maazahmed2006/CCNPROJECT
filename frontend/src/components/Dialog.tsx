@@ -42,7 +42,7 @@ export function ProjectDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-50/70 p-4 backdrop-blur-sm"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <form
@@ -50,12 +50,12 @@ export function ProjectDialog({
         aria-modal="true"
         aria-labelledby="dialog-title"
         onSubmit={submit}
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-neutral-300 bg-white p-5 shadow-2xl"
       >
-        <h2 id="dialog-title" className="text-base font-semibold text-slate-100">
+        <h2 id="dialog-title" className="text-base font-semibold text-neutral-900">
           {title}
         </h2>
-        {note && <p className="mt-1 text-xs text-slate-400">{note}</p>}
+        {note && <p className="mt-1 text-xs text-neutral-600">{note}</p>}
         <div className="mt-4 flex flex-col gap-3">
           <div>
             <label htmlFor="project-name" className="field-label">
@@ -70,11 +70,11 @@ export function ProjectDialog({
               placeholder="e.g. Islamabad HQ lab"
               autoFocus
             />
-            {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
+            {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
           </div>
           <div>
             <label htmlFor="project-description" className="field-label">
-              Description <span className="text-slate-600">(optional)</span>
+              Description <span className="text-neutral-400">(optional)</span>
             </label>
             <textarea
               id="project-description"

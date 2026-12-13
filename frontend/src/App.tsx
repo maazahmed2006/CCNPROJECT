@@ -97,16 +97,16 @@ export default function App() {
 
   return (
     <ReactFlowProvider>
-      <div className="flex h-screen flex-col bg-slate-950 text-slate-200">
+      <div className="flex h-screen flex-col bg-neutral-50 text-neutral-800">
         <ProjectBar />
-        <nav className="flex shrink-0 gap-1 border-b border-slate-800 bg-slate-950 px-4">
+        <nav className="flex shrink-0 gap-1 border-b border-neutral-200 bg-neutral-50 px-4">
           {(['lab', 'dashboard'] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setView(v)}
               className={`border-b-2 px-3 py-1.5 text-xs font-medium ${
-                view === v ? 'border-emerald-400 text-slate-100' : 'border-transparent text-slate-500 hover:text-slate-300'
+                view === v ? 'border-emerald-600 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-700'
               }`}
             >
               {v === 'lab' ? 'Topology lab' : 'Dashboard & events'}

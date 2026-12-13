@@ -59,7 +59,7 @@ export function IssueList({ issues, onSelect }: { issues: ConfigIssue[]; onSelec
               disabled={!onSelect || !target}
               onClick={() => onSelect?.(target)}
               className={`flex w-full gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${
-                error ? 'bg-rose-500/10 text-rose-300' : 'bg-amber-500/10 text-amber-200'
+                error ? 'bg-rose-500/10 text-rose-700' : 'bg-amber-500/10 text-amber-800'
               } ${onSelect && target ? 'hover:brightness-125' : 'cursor-default'}`}
             >
               <Icon className="mt-0.5 size-3.5 shrink-0" />
@@ -116,27 +116,27 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-slate-800/60"
+        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-neutral-200/60"
       >
-        {open ? <ChevronDown className="size-3 text-slate-500" /> : <ChevronRight className="size-3 text-slate-500" />}
+        {open ? <ChevronDown className="size-3 text-neutral-500" /> : <ChevronRight className="size-3 text-neutral-500" />}
         <span
           className={`size-1.5 shrink-0 rounded-full ${
-            !link ? 'bg-slate-600' : link.status === 'up' ? 'bg-emerald-400' : 'bg-rose-500'
+            !link ? 'bg-neutral-400' : link.status === 'up' ? 'bg-emerald-600' : 'bg-rose-500'
           }`}
         />
-        <span className="w-12 shrink-0 font-mono text-slate-200">{iface.name}</span>
-        <span className={`min-w-0 flex-1 truncate font-mono ${hasError ? 'text-rose-300' : 'text-sky-300'}`}>
+        <span className="w-12 shrink-0 font-mono text-neutral-800">{iface.name}</span>
+        <span className={`min-w-0 flex-1 truncate font-mono ${hasError ? 'text-rose-700' : 'text-sky-700'}`}>
           {summary}
         </span>
-        <span className="max-w-24 truncate text-slate-500">{peerDevice ? peerDevice.name : 'free'}</span>
+        <span className="max-w-24 truncate text-neutral-500">{peerDevice ? peerDevice.name : 'free'}</span>
       </button>
 
       {open && (
-        <div className="flex flex-col gap-2 border-t border-slate-800 bg-slate-950/40 px-3 py-2.5">
+        <div className="flex flex-col gap-2 border-t border-neutral-200 bg-neutral-50/40 px-3 py-2.5">
           {isSwitch ? (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-[11px] text-slate-400">
+                <label className="text-xs text-neutral-600">
                   Mode
                   <select
                     className="field mt-1 py-1.5 text-xs"
@@ -156,7 +156,7 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
                   </select>
                 </label>
                 {iface.mode === 'access' && (
-                  <label className="text-[11px] text-slate-400">
+                  <label className="text-xs text-neutral-600">
                     Access VLAN
                     <select
                       className="field mt-1 py-1.5 text-xs"
@@ -176,8 +176,8 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
                 )}
               </div>
               {iface.mode === 'trunk' && (
-                <label className="text-[11px] text-slate-400">
-                  Allowed VLANs <span className="text-slate-600">(e.g. 10,20,30-50; empty = all)</span>
+                <label className="text-xs text-neutral-600">
+                  Allowed VLANs <span className="text-neutral-400">(e.g. 10,20,30-50; empty = all)</span>
                   <CommitInput
                     className="mt-1"
                     value={formatVlanList(iface.allowed_vlans)}
@@ -188,12 +188,12 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
                       if (ids) updateInterface(device.id, iface.id, { allowed_vlans: ids })
                     }}
                   />
-                  {vlanError && <span className="mt-1 block text-rose-400">{vlanError}</span>}
+                  {vlanError && <span className="mt-1 block text-rose-600">{vlanError}</span>}
                 </label>
               )}
             </>
           ) : (
-            <label className="text-[11px] text-slate-400">
+            <label className="text-xs text-neutral-600">
               IPv4 address / prefix
               <CommitInput
                 className="mt-1"
@@ -207,15 +207,15 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
           {device.type === 'router' && <InterfaceAclSelect device={device} interfaceId={iface.id} />}
 
           {subnet && (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-md bg-slate-900 px-2.5 py-2 font-mono text-[10.5px]">
-              <dt className="text-slate-500">network</dt>
-              <dd className="text-slate-300">{subnet.network}</dd>
-              <dt className="text-slate-500">mask</dt>
-              <dd className="text-slate-300">{subnet.netmask}</dd>
-              <dt className="text-slate-500">broadcast</dt>
-              <dd className="text-slate-300">{subnet.broadcast}</dd>
-              <dt className="text-slate-500">hosts</dt>
-              <dd className="text-slate-300">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-md bg-white px-2.5 py-2 font-mono text-xs">
+              <dt className="text-neutral-500">network</dt>
+              <dd className="text-neutral-700">{subnet.network}</dd>
+              <dt className="text-neutral-500">mask</dt>
+              <dd className="text-neutral-700">{subnet.netmask}</dd>
+              <dt className="text-neutral-500">broadcast</dt>
+              <dd className="text-neutral-700">{subnet.broadcast}</dd>
+              <dt className="text-neutral-500">hosts</dt>
+              <dd className="text-neutral-700">
                 {subnet.first_host} – {subnet.last_host} ({subnet.usable_hosts})
               </dd>
             </dl>
@@ -225,7 +225,7 @@ export function InterfaceRow({ device, iface, link }: { device: Device; iface: I
             <button
               type="button"
               onClick={() => select({ kind: 'link', id: link.id })}
-              className="flex items-center gap-1.5 self-start text-[11px] text-slate-400 hover:text-emerald-300"
+              className="flex items-center gap-1.5 self-start text-xs text-neutral-600 hover:text-emerald-700"
             >
               <Cable className="size-3" /> Link to {peerDevice?.name} {peerIface?.name}
             </button>
@@ -276,9 +276,9 @@ export function VlanEditor({ device }: { device: Device }) {
       <h3 className="panel-title">VLANs</h3>
       <ul className="mb-2 flex flex-wrap gap-1.5">
         {vlans.map((v) => (
-          <li key={v.id} className="flex items-center gap-1 rounded-md bg-violet-500/15 py-0.5 pl-2 pr-1 text-xs text-violet-200">
+          <li key={v.id} className="flex items-center gap-1 rounded-md bg-violet-500/15 py-0.5 pl-2 pr-1 text-xs text-violet-800">
             <span className="font-mono">{v.id}</span>
-            {v.name && <span className="text-violet-300/70">{v.name}</span>}
+            {v.name && <span className="text-violet-700/70">{v.name}</span>}
             <button
               type="button"
               aria-label={`Remove VLAN ${v.id}`}
@@ -289,7 +289,7 @@ export function VlanEditor({ device }: { device: Device }) {
             </button>
           </li>
         ))}
-        {vlans.length === 0 && <li className="text-xs text-slate-500">No VLANs defined.</li>}
+        {vlans.length === 0 && <li className="text-xs text-neutral-500">No VLANs defined.</li>}
       </ul>
       <form
         className="flex gap-1.5"
@@ -304,15 +304,15 @@ export function VlanEditor({ device }: { device: Device }) {
       >
         <input className="field w-16 py-1.5 font-mono text-xs" placeholder="ID" value={id} onChange={(e) => setId(e.target.value)} />
         <input className="field py-1.5 text-xs" placeholder="Name" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} />
-        <button type="submit" className="icon-btn border border-slate-700" disabled={!id || !!error} aria-label="Add VLAN">
+        <button type="submit" className="icon-btn border border-neutral-300" disabled={!id || !!error} aria-label="Add VLAN">
           <Plus className="size-4" />
         </button>
       </form>
-      {error && <p className="mt-1 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
       {missingDepartments.length > 0 && (
         <button
           type="button"
-          className="mt-2 text-[11px] text-emerald-300 hover:underline"
+          className="mt-2 text-xs text-emerald-700 hover:underline"
           onClick={() => set([...vlans, ...missingDepartments])}
         >
           + Add PakNet department VLANs (10 Police … 50 Servers)
