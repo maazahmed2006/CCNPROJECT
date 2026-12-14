@@ -53,8 +53,9 @@ def request_dhcp(topology: Topology, client_id: str, interface_id: str | None = 
     if iface is None:
         return DhcpResult(False, f"{client.name} has no such interface.")
     port = net.ports[iface.id]
-    steps = [DhcpStep("DISCOVER", client.name, "broadcast",
-                      f"{client.name} {iface.name} broadcasts DHCPDISCOVER (src 0.0.0.0, dst 255.255.255.255).")]
+    steps = [DhcpStep("DISCOVER", client.name, "everyone",
+                      f"{client.name} has no address yet. It shouts to everyone on its network: "
+                      f"\"Is there a DHCP server? I need an address.\"")]
 
     for device in topology.devices:
         if device.id == client.id or device.type not in (DeviceType.ROUTER, DeviceType.SERVER):
@@ -90,18 +91,20 @@ def request_dhcp(topology: Topology, client_id: str, interface_id: str | None = 
                 offer = next((h for h in network.hosts() if h not in in_use and h not in leased), None)
             if offer is None:
                 steps.append(DhcpStep("NAK", device.name, client.name,
-                                      f"Pool '{pool.name}' on {device.name} ({network}) has no free addresses."))
-                return DhcpResult(False, f"Pool '{pool.name}' is exhausted.", steps, device.id, pool.name)
+                                      f"{device.name} has no free addresses left in its list '{pool.name}', "
+                                      f"so {client.name} gets nothing."))
+                return DhcpResult(False, "The server ran out of free addresses.", steps, device.id, pool.name)
 
+            extras = ([f"the gateway {pool.gateway}"] if pool.gateway else []) + (
+                [f"the DNS server {pool.dns}"] if pool.dns else [])
             steps += [
                 DhcpStep("OFFER", device.name, client.name,
-                         f"{device.name} ({server_ip}) offers {offer}/{network.prefixlen} from pool '{pool.name}'"
-                         + (f", gateway {pool.gateway}" if pool.gateway else "")
-                         + (f", DNS {pool.dns}" if pool.dns else "") + "."),
-                DhcpStep("REQUEST", client.name, "broadcast",
-                         f"{client.name} broadcasts DHCPREQUEST for {offer} from server {server_ip}."),
+                         f"{device.name} answers: \"You can use {offer}.\""
+                         + (f" It also tells {client.name} about {' and '.join(extras)}." if extras else "")),
+                DhcpStep("REQUEST", client.name, "everyone",
+                         f"{client.name} replies: \"Yes please, I'll take {offer}.\""),
                 DhcpStep("ACK", device.name, client.name,
-                         f"{device.name} acknowledges: {offer} is leased to {client.name} {iface.name}."),
+                         f"{device.name} confirms. {client.name} can now use {offer} for a while."),
             ]
             doc = topology.model_dump(mode="json")
             for d in doc["devices"]:
@@ -117,10 +120,10 @@ def request_dhcp(topology: Topology, client_id: str, interface_id: str | None = 
                                            if not (l["device_id"] == client.id and l["interface_id"] == iface.id)]
                             p["leases"].append(DhcpLease(device_id=client.id, interface_id=iface.id,
                                                          ip=str(offer)).model_dump())
-            return DhcpResult(True, f"{client.name} leased {offer}/{network.prefixlen} from {device.name}.", steps,
+            return DhcpResult(True, f"{client.name} got the address {offer}/{network.prefixlen} from {device.name}.",
+                              steps,
                               device.id, pool.name, str(offer), network.prefixlen, pool.gateway, pool.dns, doc)
 
-    steps.append(DhcpStep("DISCOVER", client.name, "broadcast",
-                          "No DHCP server answered: no router or server with a pool for this segment is reachable "
-                          "in the client's VLAN (DHCP relay is not simulated)."))
-    return DhcpResult(False, "No DHCP server reachable.", steps)
+    steps.append(DhcpStep("DISCOVER", client.name, "everyone",
+                          "Nobody answered. No DHCP server can be reached from this PC's group of devices (VLAN)."))
+    return DhcpResult(False, "No DHCP server answered.", steps)

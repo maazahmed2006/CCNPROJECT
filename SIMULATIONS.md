@@ -48,18 +48,24 @@ LAN gateway is `.1` of its subnet, for example `10.20.20.1` for Muzaffarabad Res
 
 | Column / label | Meaning |
 |---|---|
-| `originate` | The sending device decides where the packet goes (local or gateway) |
-| `switch` | A switch forwards the frame inside one VLAN |
-| `route` | A router does a routing-table lookup and forwards; TTL goes down by 1 |
-| `deliver` | The destination owns the IP and accepts the packet |
-| `drop` | The packet is discarded; the text says exactly why |
-| Echo request / echo reply | A ping is two packets: the request out, the reply back (the reply is blue on the canvas) |
+| **Start** (`originate`) | The sending device decides where the message goes: straight to the target, or to its gateway |
+| **Switch** (`switch`) | A switch passes the message along inside one VLAN (a separate group of devices) |
+| **Router** (`route`) | A router looks up the best route and sends the message on; the TTL (time limit) goes down by 1 |
+| **Arrived** (`deliver`) | The destination has the address and accepts the message |
+| **Stopped** (`drop`) | The message is thrown away; the text says why in plain words |
+| "The message goes out" / "The reply comes back" | A ping is two messages: the request out, then the reply back (the reply is blue on the canvas) |
+
+Every step's text is written in simple words and matches what the animation shows at that moment.
+The big box on the right of the panel repeats the current step's explanation in larger text.
 | TTL | Starts at 64, minus 1 at every router. At 0 the packet is dropped |
 
 **Key message for the audience:** the backend works out every hop and every drop reason. The browser
 only replays that result. Nothing on screen is scripted.
 
 ### Drop reasons
+
+On screen these appear as plain labels, for example "Blocked by a security rule" for ACL denied and
+"No route known" for no matching route.
 
 | Reason | What it means |
 |---|---|

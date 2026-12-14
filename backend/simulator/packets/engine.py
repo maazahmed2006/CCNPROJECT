@@ -114,12 +114,21 @@ def _route_info(route: Route) -> RouteInfo:
                      str(route.source), route.metric)
 
 
+def _who(spec: str, anyone: str) -> str:
+    return anyone if spec.strip().lower() in ("", "any") else spec
+
+
+def _plain_rule(rule) -> str:
+    """One ACL rule in everyday words, e.g. 'block traffic from anyone to anywhere (everyone else)'."""
+    action = "allow" if rule.action == "permit" else "block"
+    text = f"{action} traffic from {_who(rule.source, 'anyone')} to {_who(rule.destination, 'anywhere')}"
+    return text + (f" ({rule.description})" if rule.description else "")
+
+
 def _check_acl(t: _Tracer, router, acl_name: str, direction: str, iface_name: str, src, dst, ttl: int,
                **kw) -> PacketTrace | None:
     acl = next((a for a in router.acls if a.name == acl_name), None)
     decision = evaluate_acl(acl, acl_name, src, dst, "icmp")
-    where = f"ACL '{acl_name}' {direction} on {router.name} {iface_name}"
-    rule = f"rule {decision.rule_index}: {decision.rule_text}" if decision.rule_index else decision.rule_text
     t.trace.acl_checks.append({"device_id": router.id, "device_name": router.name, "acl": acl_name,
                                "direction": direction, "interface": iface_name, "permitted": decision.permitted,
                                "rule_index": decision.rule_index, "rule": decision.rule_text})
@@ -127,7 +136,14 @@ def _check_acl(t: _Tracer, router, acl_name: str, direction: str, iface_name: st
         return None
     t.trace.denied_by = {"device_id": router.id, "acl": acl_name, "direction": direction, "interface": iface_name,
                          "rule_index": decision.rule_index, "rule": decision.rule_text}
-    return t.drop(router, "acl_denied", f"{where} denies {src} → {dst} ({rule}).", ttl, **kw)
+    way = "leaving through" if direction == "out" else "arriving on"
+    if decision.rule_index and acl is not None:
+        why = f"Rule {decision.rule_index} says: {_plain_rule(acl.rules[decision.rule_index - 1])}."
+    else:
+        why = "No rule allows this traffic, so it is blocked by default."
+    return t.drop(router, "acl_denied",
+                  f"{router.name} has a security list called '{acl_name}' for traffic {way} {iface_name}. "
+                  f"{why} The message is stopped here.", ttl, **kw)
 
 
 def _pick_source(net: Network, device_id: str, dst: IPv4Address) -> tuple[Port, IPv4Interface] | None:
@@ -159,22 +175,25 @@ def simulate_packet(
     try:
         dst = parse_host(destination_ip)
     except AddressError as exc:
-        return t.drop(source, "invalid_configuration", str(exc), ttl)
+        return t.drop(source, "invalid_configuration", f"{exc} Please check the address.", ttl)
     if source.status != DeviceStatus.ONLINE:
-        return t.drop(source, "device_offline", f"{source.name} is offline and cannot send packets.", ttl)
+        return t.drop(source, "device_offline", f"{source.name} is switched off, so it can't send anything.", ttl)
     if source.type == DeviceType.SWITCH:
         return t.drop(source, "invalid_configuration",
-                      f"{source.name} is a Layer 2 switch with no IP address; send from a PC, server or router.", ttl)
+                      f"{source.name} is a switch. Switches have no IP address, so they can't start a ping. "
+                      f"Choose a PC, server or router instead.", ttl)
 
     picked = _pick_source(net, source.id, dst)
     if picked is None:
-        return t.drop(source, "invalid_configuration", f"{source.name} has no valid IP address configured.", ttl)
+        return t.drop(source, "invalid_configuration",
+                      f"{source.name} has no IP address yet, so it can't send anything. "
+                      f"Give it an address, or use DHCP.", ttl)
     src_port, src_addr = picked
     trace.src_ip = str(src_addr.ip)
 
     if any(addr.ip == dst for _p, addr in net.l3_ports(source.id)):
-        t.hop(source, HopAction.ORIGINATE, f"{source.name} creates an ICMP {kind} to its own address.", ttl)
-        return t.deliver(src_port, f"{dst} is local to {source.name} (loopback).", ttl)
+        t.hop(source, HopAction.ORIGINATE, f"{source.name} sends a message to its own address ({dst}).", ttl)
+        return t.deliver(src_port, "It arrives right away, because it never leaves the device.", ttl)
 
     # --- Step 1: the originating host or router decides where to send the packet.
     current = source
@@ -197,13 +216,16 @@ def simulate_packet(
                 current_ttl -= 1
                 if current_ttl <= 0:
                     return t.drop(current, "ttl_expired",
-                                  f"TTL reached 0 at {current.name}; the packet is discarded (ICMP time exceeded).",
+                                  f"The time limit (TTL) ran out at {current.name}. "
+                                  f"The message is thrown away so it can't travel forever.",
                                   0, ingress_interface=ingress_name, link_id=link_in)
             route = longest_prefix_match(routes, dst)
             if route is None:
-                known = ", ".join(str(r.prefix) for r in routes) or "none"
+                prefixes = [str(r.prefix) for r in routes]
+                known = ", ".join(prefixes[:4]) + (f" and {len(prefixes) - 4} more" if len(prefixes) > 4 else "")
                 return t.drop(current, "no_route",
-                              f"{current.name} has no route to {dst}. Known networks: {known}.",
+                              f"{current.name} doesn't know how to reach {dst}. "
+                              f"It only knows these networks: {known or 'none'}. The message is dropped.",
                               current_ttl, ingress_interface=ingress_name, link_id=link_in)
             egress = net.ports[route.interface_id]
             next_hop = route.next_hop or dst
@@ -214,36 +236,45 @@ def simulate_packet(
                 if denied:
                     return denied
             action = HopAction.ORIGINATE if current is source else HopAction.ROUTE
-            explanation = (
-                f"{current.name} looks up {dst}: longest-prefix match is {route.prefix} "
-                f"({'directly connected' if route.next_hop is None else f'next hop {route.next_hop}'}). "
-                f"Forwarding out {egress.interface.name}"
-                + ("" if current is source else f", TTL {current_ttl + 1} → {current_ttl}") + "."
-            )
+            via = ("That network is attached to this router, so the message goes straight there."
+                   if route.next_hop is None else f"The next stop is the router at {route.next_hop}.")
+            if current is source:
+                explanation = (f"{current.name} is a router and it starts the message. It looks up {dst} in its "
+                               f"list of routes. Best match: network {route.prefix}. {via} "
+                               f"It sends the message out of {egress.interface.name}.")
+            else:
+                explanation = (f"{current.name} is a router. It looks up {dst} in its list of routes. "
+                               f"Best match: network {route.prefix}. {via} "
+                               f"It sends the message out of {egress.interface.name}. "
+                               f"The TTL (time limit) drops from {current_ttl + 1} to {current_ttl}.")
             t.hop(current, action, explanation, current_ttl, ingress_interface=ingress_name,
                   egress_interface=egress.interface.name, link_id=link_in, route=_route_info(route))
         else:
             # PC or server: local or remote?
             if dst in src_addr.network:
                 egress, next_hop = src_port, dst
-                explanation = (f"{source.name} ({src_addr}) sees {dst} is in its own subnet {src_addr.network}, "
-                               f"so it sends directly on the local network.")
+                explanation = (f"{source.name} wants to reach {dst}. That address is on its own network "
+                               f"({src_addr.network}), so it sends the message straight there.")
             else:
                 if not source.gateway:
                     return t.drop(source, "no_default_gateway",
-                                  f"{dst} is outside {source.name}'s subnet {src_addr.network} and no default "
-                                  f"gateway is configured.", current_ttl)
+                                  f"{dst} is on a different network, but {source.name} has no gateway set. "
+                                  f"It doesn't know where to send the message, so the message is dropped.",
+                                  current_ttl)
                 try:
                     gw = parse_host(source.gateway)
                 except AddressError as exc:
-                    return t.drop(source, "invalid_configuration", f"{source.name}: {exc}", current_ttl)
+                    return t.drop(source, "invalid_configuration",
+                                  f"{source.name}'s gateway setting is not a valid address. {exc}", current_ttl)
                 if gw not in src_addr.network:
                     return t.drop(source, "invalid_configuration",
-                                  f"{source.name}'s gateway {gw} is not in its subnet {src_addr.network}.",
+                                  f"{source.name}'s gateway ({gw}) is not on the same network as {source.name} "
+                                  f"({src_addr.network}), so it can't be reached. The message is dropped.",
                                   current_ttl)
                 egress, next_hop = src_port, gw
-                explanation = (f"{source.name} ({src_addr}) sees {dst} is outside {src_addr.network}, "
-                               f"so it sends the packet to its default gateway {gw}.")
+                explanation = (f"{source.name} wants to reach {dst}. That address is on a different network, "
+                               f"so it hands the message to its default gateway ({gw}). "
+                               f"The gateway is the router that leads out of this network.")
             t.hop(source, HopAction.ORIGINATE, explanation, current_ttl, egress_interface=egress.interface.name)
 
         # --- Step 2: Layer 2 delivery to the next hop on the egress segment.
@@ -251,13 +282,19 @@ def simulate_packet(
         if isinstance(l2, L2Failure):
             note = (" " + " ".join(l2.notes)) if l2.notes else ""
             target_dev = net.devices.get(l2.blocked_at or "") or current
-            what = "destination" if next_hop == dst else f"next hop {next_hop}"
-            return t.drop(target_dev, l2.reason, f"Cannot reach {what}: {l2.explanation}{note}", current_ttl,
-                          egress_interface=egress.interface.name)
+            if next_hop == dst:
+                what = "the destination"
+            elif current.type == DeviceType.ROUTER:
+                what = f"the next router ({next_hop})"
+            else:
+                what = f"its gateway ({next_hop})"
+            return t.drop(target_dev, l2.reason, f"The message can't reach {what}. {l2.explanation}{note}",
+                          current_ttl, egress_interface=egress.interface.name)
         for h in l2.hops:
             t.hop(h.switch, HopAction.SWITCH,
-                  f"{h.switch.device.name} receives the frame on {h.switch.interface.name} in VLAN {h.vlan} "
-                  f"and forwards it out {h.egress_interface}.",
+                  f"{h.switch.device.name} is a switch. The message comes in on {h.switch.interface.name} "
+                  f"and the switch sends it out of {h.egress_interface}. "
+                  f"It stays inside VLAN {h.vlan}, a separate group of devices.",
                   current_ttl, ingress_interface=h.switch.interface.name, egress_interface=h.egress_interface,
                   link_id=h.link_in, vlan=h.vlan)
 
@@ -266,15 +303,21 @@ def simulate_packet(
 
         # --- Step 3: arrived at a Layer 3 device.
         if any(addr.ip == dst for _p, addr in net.l3_ports(arrived.device.id)):
-            return t.deliver(arrived, f"{arrived.device.name} owns {dst}; the ICMP {kind} is delivered.",
-                             current_ttl, link_id=link_in)
+            if kind == "echo-request":
+                text = (f"The message has arrived at {arrived.device.name}. This is the destination, "
+                        f"so the journey ends here. {arrived.device.name} will now send a reply back.")
+            else:
+                text = f"The reply has arrived back at {arrived.device.name}. The ping worked!"
+            return t.deliver(arrived, text, current_ttl, link_id=link_in)
         if arrived.device.type != DeviceType.ROUTER:
             return t.drop(arrived.device, "destination_unreachable",
-                          f"{arrived.device.name} received a packet for {dst} but is not a router, so it "
-                          f"does not forward it.", current_ttl, ingress_interface=ingress_name, link_id=link_in)
+                          f"{arrived.device.name} received a message meant for {dst}, but it is not a router, "
+                          f"so it can't pass it on. The message is dropped.",
+                          current_ttl, ingress_interface=ingress_name, link_id=link_in)
         current = arrived.device
 
-    return t.drop(current, "ttl_expired", "Hop limit exceeded (possible routing loop).", 0)
+    return t.drop(current, "ttl_expired",
+                  "The message passed through too many routers (maybe a loop). It is dropped.", 0)
 
 
 def simulate_ping(topology: Topology, source_device_id: str, destination_ip: str, *, ttl: int = DEFAULT_TTL) -> PingResult:
@@ -290,9 +333,11 @@ def simulate_ping(topology: Topology, source_device_id: str, destination_ip: str
     success = request.status == "delivered" and reply is not None and reply.status == "delivered"
     src = net.devices[source_device_id].name
     if success:
-        summary = f"Reply from {destination_ip}: {src} reached it in {len(request.hops) - 1} hop(s)."
+        summary = f"{src} reached {destination_ip} and got a reply back."
     elif request.status == "dropped":
-        summary = f"Request dropped: {request.drop_reason}."
+        summary = f"The message was stopped at {request.hops[-1].device_name}."
+    elif reply is not None:
+        summary = f"The message arrived, but the reply was stopped at {reply.hops[-1].device_name}."
     else:
-        summary = f"Request delivered but the reply was dropped: {reply.drop_reason if reply else 'unknown'}."
+        summary = "The message arrived, but no reply could be sent."
     return PingResult(sim_id, success, summary, request, reply)

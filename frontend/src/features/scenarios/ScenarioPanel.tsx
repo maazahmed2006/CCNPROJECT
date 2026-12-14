@@ -95,8 +95,8 @@ export function ScenarioPanel() {
                     </span>
                   ))}
                   {step.dhcp?.steps.map((d, j) => (
-                    <span key={j} className="mt-0.5 block font-mono text-xs text-sky-700">
-                      {d.message} {d.sender} → {d.receiver}
+                    <span key={j} className="mt-0.5 block text-xs text-neutral-700">
+                      <b className="font-mono text-sky-700">{d.message}</b> {d.explanation}
                     </span>
                   ))}
                   {step.ping && <span className="mt-1 block text-xs text-emerald-700">Click to replay trace</span>}

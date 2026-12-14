@@ -10,17 +10,26 @@ const ACTION_STYLE: Record<Hop['action'], string> = {
   drop: 'bg-rose-500/25 text-rose-800',
 }
 
+// Plain-language names shown for each kind of step (the data values stay the same).
+const ACTION_LABEL: Record<Hop['action'], string> = {
+  originate: 'Start',
+  switch: 'Switch',
+  route: 'Router',
+  deliver: 'Arrived',
+  drop: 'Stopped',
+}
+
 const REASON_LABEL: Record<string, string> = {
-  no_default_gateway: 'No default gateway',
-  no_route: 'No matching route',
-  destination_unreachable: 'Destination unreachable',
-  link_down: 'Link down',
-  interface_down: 'Interface down',
-  vlan_isolation: 'VLAN isolation',
-  ttl_expired: 'TTL expired',
-  device_offline: 'Device offline',
-  invalid_configuration: 'Invalid configuration',
-  acl_denied: 'ACL denied',
+  no_default_gateway: 'No gateway set',
+  no_route: 'No route known',
+  destination_unreachable: 'Nobody there',
+  link_down: 'Cable is down',
+  interface_down: 'Not plugged in',
+  vlan_isolation: 'Different VLAN',
+  ttl_expired: 'Time limit ran out',
+  device_offline: 'Device is off',
+  invalid_configuration: 'Setup problem',
+  acl_denied: 'Blocked by a security rule',
 }
 
 /** Bottom drawer showing the backend-generated trace with step-by-step playback. */
@@ -47,10 +56,10 @@ export function PacketPanel() {
           {result.success ? 'SUCCESS' : 'FAILED'}
         </span>
         <span className="font-mono text-xs text-neutral-700">
-          ICMP {result.request.src_ip ?? '?'} → {result.request.dst_ip}
+          Ping {result.request.src_ip ?? '?'} → {result.request.dst_ip}
         </span>
         <span className="min-w-0 flex-1 truncate text-xs text-neutral-600">
-          {dropped ? `${REASON_LABEL[dropped.drop_reason ?? ''] ?? dropped.drop_reason}: ` : ''}
+          {dropped ? `${REASON_LABEL[dropped.drop_reason ?? ''] ?? dropped.drop_reason} · ` : ''}
           {result.summary}
         </span>
         <div className="flex items-center gap-1">
@@ -86,7 +95,7 @@ export function PacketPanel() {
               <li key={`${hop.leg}-${hop.seq}`}>
                 {(index === 0 || firstReply) && (
                   <p className="px-2 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                    {hop.leg === 'request' ? 'Echo request' : 'Echo reply'}
+                    {hop.leg === 'request' ? 'The message goes out' : 'The reply comes back'}
                   </p>
                 )}
                 <button
@@ -98,7 +107,7 @@ export function PacketPanel() {
                 >
                   <span className="w-5 shrink-0 pt-0.5 text-right font-mono text-xs text-neutral-500">{hop.seq}</span>
                   <span className={`w-20 shrink-0 rounded px-1.5 py-0.5 text-center text-xs font-semibold uppercase ${ACTION_STYLE[hop.action]}`}>
-                    {hop.action}
+                    {ACTION_LABEL[hop.action]}
                   </span>
                   <span className="w-20 shrink-0 truncate font-medium text-neutral-900">{hop.device_name}</span>
                   <span className="min-w-0 flex-1 text-neutral-600">{hop.explanation}</span>
@@ -111,46 +120,48 @@ export function PacketPanel() {
         {current && (
           <dl className="grid content-start grid-cols-[auto_1fr] gap-x-3 gap-y-1 overflow-y-auto border-l border-neutral-200 p-3 text-xs">
             <dt className="col-span-2 mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Hop {current.seq} · {current.leg}
+              Step {step + 1} of {hops.length} · {current.leg === 'request' ? 'message going out' : 'reply coming back'}
             </dt>
+            <dd className="col-span-2 mb-2 rounded-md bg-neutral-100 p-2.5 text-sm leading-relaxed text-neutral-900">
+              {current.explanation}
+            </dd>
             <dt className="text-neutral-500">Device</dt>
             <dd className="text-neutral-900">{current.device_name}</dd>
-            <dt className="text-neutral-500">TTL</dt>
+            <dt className="text-neutral-500">Time limit (TTL)</dt>
             <dd className="font-mono text-neutral-800">{current.ttl}</dd>
             {current.ingress_interface && (
               <>
-                <dt className="text-neutral-500">In</dt>
+                <dt className="text-neutral-500">Came in on</dt>
                 <dd className="font-mono text-neutral-800">{current.ingress_interface}</dd>
               </>
             )}
             {current.egress_interface && (
               <>
-                <dt className="text-neutral-500">Out</dt>
+                <dt className="text-neutral-500">Goes out on</dt>
                 <dd className="font-mono text-neutral-800">{current.egress_interface}</dd>
               </>
             )}
             {current.vlan != null && (
               <>
-                <dt className="text-neutral-500">VLAN</dt>
+                <dt className="text-neutral-500">VLAN (group)</dt>
                 <dd className="font-mono text-violet-700">{current.vlan}</dd>
               </>
             )}
             {current.route && (
               <>
-                <dt className="text-neutral-500">Route</dt>
+                <dt className="text-neutral-500">Route used</dt>
                 <dd className="font-mono text-sky-700">
                   {current.route.prefix}
                   <span className="block text-neutral-600">
-                    {current.route.next_hop ? `via ${current.route.next_hop}` : 'connected'} · {current.route.interface} ·{' '}
-                    {current.route.source} · metric {current.route.metric}
+                    {current.route.next_hop ? `next stop ${current.route.next_hop}` : 'attached directly'} · out{' '}
+                    {current.route.interface} · cost {current.route.metric}
                   </span>
                 </dd>
               </>
             )}
-            <dt className="col-span-2 mt-2 text-neutral-700">{current.explanation}</dt>
             {failed.status === 'dropped' && current.action === 'drop' && (
               <dd className="col-span-2 mt-1 rounded bg-rose-500/10 px-2 py-1 text-rose-700">
-                Drop reason: {REASON_LABEL[failed.drop_reason ?? ''] ?? failed.drop_reason}
+                Why it stopped: {REASON_LABEL[failed.drop_reason ?? ''] ?? failed.drop_reason}
               </dd>
             )}
           </dl>

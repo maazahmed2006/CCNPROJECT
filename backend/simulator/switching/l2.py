@@ -64,9 +64,10 @@ def resolve_l2(net: Network, start: Port, target_ip: IPv4Address) -> L2Success |
     iface_id = start.interface.id
     link = net.link_of.get(iface_id)
     if link is None:
-        return L2Failure("interface_down", f"{start.label} has no cable connected.", start.device.id)
+        return L2Failure("interface_down", f"{start.label} has no cable plugged in.", start.device.id)
     if not net.is_operational(iface_id):
-        return L2Failure("link_down", f"The link from {start.label} is down or its far end is offline.",
+        return L2Failure("link_down",
+                         f"The cable from {start.label} is down, or the device at the other end is switched off.",
                          start.device.id)
 
     first = net.peer(iface_id)
@@ -96,15 +97,16 @@ def resolve_l2(net: Network, start: Port, target_ip: IPv4Address) -> L2Success |
             vlan = tag if tag is not None else NATIVE_VLAN
             ok, _ = _carries(defined, ingress, vlan)
             if not ok:
-                notes.append(f"{port.label} (trunk) does not allow VLAN {vlan}; frame dropped.")
+                notes.append(f"{port.label} is a trunk port that doesn't carry VLAN {vlan}, so it blocks the message.")
                 continue
         else:
             vlan = _access_vlan(ingress)
             if tag is not None and tag != vlan:
-                notes.append(f"{port.label} is an access port in VLAN {vlan} but received a VLAN {tag} frame.")
+                notes.append(f"{port.label} belongs to VLAN {vlan}, but the message belongs to VLAN {tag}, "
+                             f"so it is blocked.")
                 continue
         if vlan not in defined:
-            notes.append(f"{device.name} has no VLAN {vlan} defined; frame dropped.")
+            notes.append(f"{device.name} doesn't have VLAN {vlan} set up, so it blocks the message.")
             continue
         if (device.id, vlan) in visited:
             continue
@@ -126,11 +128,12 @@ def resolve_l2(net: Network, start: Port, target_ip: IPv4Address) -> L2Success |
     owner = net.owner_of(target_ip)
     if owner is None:
         return L2Failure("destination_unreachable",
-                         f"No interface in the topology has address {target_ip}, so nothing answers ARP for it.",
+                         f"No device has the address {target_ip}, so nobody answers.",
                          start.device.id, notes)
     owner_port = owner[0]
     if owner_port.device.status != DeviceStatus.ONLINE:
-        return L2Failure("destination_unreachable", f"{owner_port.device.name} owns {target_ip} but is offline.",
+        return L2Failure("destination_unreachable",
+                         f"{owner_port.device.name} has the address {target_ip}, but it is switched off.",
                          start.device.id, notes)
     owner_peer = net.peer(owner_port.interface.id)
     owner_switch = owner_peer[0].device.id if owner_peer else None
@@ -141,8 +144,10 @@ def resolve_l2(net: Network, start: Port, target_ip: IPv4Address) -> L2Success |
             "vlan_isolation",
             f"{owner_port.label} ({target_ip}) is in a different VLAN"
             + (f" (VLAN {owner_vlan})" if owner_vlan else "")
-            + f" from {start.label}. VLANs are isolated at Layer 2; a router is needed between them.",
+            + f" from {start.label}. A VLAN is a private group of devices, and messages can't jump between "
+              f"groups. A router is needed to connect them.",
             start.device.id, notes)
     return L2Failure("destination_unreachable",
-                     f"There is no working Layer 2 path from {start.label} to {owner_port.label} ({target_ip}).",
+                     f"There is no working path from {start.label} to {owner_port.label} ({target_ip}). "
+                     f"Check the cables and VLAN settings.",
                      start.device.id, notes)

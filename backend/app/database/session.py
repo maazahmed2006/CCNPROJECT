@@ -13,7 +13,6 @@ class Base(DeclarativeBase):
 
 
 class Database:
-    """Owns the engine and session factory for one database URL."""
 
     def __init__(self, url: str) -> None:
         kwargs: dict = {}

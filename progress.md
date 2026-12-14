@@ -778,6 +778,16 @@ browser to catch UI issues; otherwise the project is ready to present.
 -   Checks: `pytest` 60 passed; `npm test` 36 passed; `npm run build`
     passed.
 
+-   Beginner-friendly wording pass (text only; logic, hops and
+    results unchanged): every hop explanation in `packets/engine.py`,
+    `switching/l2.py` and `services/dhcp.py`, ping summaries, the 8
+    scenario descriptions and step titles/summaries in
+    `scenarios/runner.py`, and the trace panel labels in
+    `PacketPanel.tsx` (Start/Switch/Router/Arrived/Stopped, plain drop
+    reasons, a larger "what is happening" box for the current step).
+    Scenario titles, API field names and drop-reason codes are
+    unchanged. `pytest` 60 passed, `npm test` 36 passed, build passed.
+
 ### Future roadmap (requested by owner, 2026-12-07; not started)
 
 1.  UI polish pass (layout of the seeded network, clearer trace
